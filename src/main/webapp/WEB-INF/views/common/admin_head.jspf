@@ -1,0 +1,100 @@
+<%-- 后台框架：左侧菜单 + 顶栏。页面在 include 前设置 pageTitle 与 nav --%>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>${empty pageTitle ? '后台管理' : pageTitle} · 医院门诊预约挂号系统</title>
+    <link rel="stylesheet" href="${ctx}/static/css/app.css?v=4">
+</head>
+<body>
+<div class="admin-wrap">
+    <aside class="sidebar">
+        <%-- logo 用内联样式：① 不依赖外部 CSS 版本，② 强制两行排版 --%>
+        <div class="logo"
+             style="display:flex;flex-direction:row;align-items:center;gap:11px;padding:12px 18px;min-height:68px">
+            <span style="position:relative;display:inline-block;width:34px;height:34px;flex:0 0 34px;border-radius:9px;background:#1677ff">
+                <i style="position:absolute;left:8px;top:15px;width:18px;height:4px;background:#fff;border-radius:2px"></i>
+                <i style="position:absolute;left:15px;top:8px;width:4px;height:18px;background:#fff;border-radius:2px"></i>
+            </span>
+            <span style="display:flex;flex-direction:column;justify-content:center;line-height:1.2">
+                <b style="font-size:16px;font-weight:700;letter-spacing:1.5px;color:#fff">仁和医院</b>
+                <em style="font-style:normal;font-size:11px;font-weight:400;opacity:.55;letter-spacing:.8px;margin-top:3px;color:#fff">门诊挂号后台</em>
+            </span>
+        </div>
+
+        <details class="nav-group" open>
+            <summary>业务管理</summary>
+            <a href="${ctx}/admin/schedule/list" class="${nav eq 'schedule' ? 'active' : ''}">排班与号源</a>
+            <a href="${ctx}/admin/bill/list" class="${nav eq 'bill' ? 'active' : ''}">收费管理</a>
+        </details>
+
+        <details class="nav-group" open>
+            <summary>基础资料</summary>
+            <a href="${ctx}/admin/dept/list" class="${nav eq 'dept' ? 'active' : ''}">科室管理</a>
+            <a href="${ctx}/admin/doctor/list" class="${nav eq 'doctor' ? 'active' : ''}">医生管理</a>
+        </details>
+
+        <details class="nav-group" open>
+            <summary>统计分析</summary>
+            <a href="${ctx}/admin/stat/index" class="${nav eq 'stat' ? 'active' : ''}">统计看板</a>
+        </details>
+    </aside>
+    <main class="admin-main">
+        <div class="admin-header">
+            <div class="title">${pageTitle}</div>
+            <div class="meta">
+                <span>在线 <b>${applicationScope.onlineCount}</b> 人</span>
+                <span>${sessionScope.loginUser.realName}（${sessionScope.loginUser.roleText}）</span>
+                <a class="btn btn-sm" href="${ctx}/auth/logout">退出</a>
+            </div>
+        </div>
+        <div class="admin-body">
+            <c:if test="${not empty sessionScope.flashMsg}">
+                <div class="alert alert-success">${sessionScope.flashMsg}</div>
+                <c:remove var="flashMsg" scope="session"/>
+            </c:if>
+            <c:if test="${not empty sessionScope.flashError}">
+                <div class="alert alert-error">${sessionScope.flashError}</div>
+                <c:remove var="flashError" scope="session"/>
+            </c:if>
+
+            <script>
+                /* 左菜单折叠：记住每个分组的开合状态，并保证「当前页所在分组」一定是展开的，
+                   否则刷新后高亮项被收起，用户会以为功能没了 */
+                (function () {
+                    var KEY = 'adminNavCollapsed';
+                    var collapsed = [];
+                    try {
+                        collapsed = JSON.parse(localStorage.getItem(KEY) || '[]');
+                    } catch (e) {
+                        collapsed = [];
+                    }
+
+                    function save() {
+                        var list = [];
+                        document.querySelectorAll('.nav-group').forEach(function (g) {
+                            if (!g.open) {
+                                list.push(g.querySelector('summary').textContent.trim());
+                            }
+                        });
+                        try {
+                            localStorage.setItem(KEY, JSON.stringify(list));
+                        } catch (e) {
+                        }
+                    }
+
+                    document.querySelectorAll('.nav-group').forEach(function (g) {
+                        var name = g.querySelector('summary').textContent.trim();
+                        if (collapsed.indexOf(name) > -1) {
+                            g.open = false;
+                        }
+                        g.addEventListener('toggle', save);
+                    });
+
+                    var active = document.querySelector('.nav-group a.active');
+                    if (active && active.parentNode.tagName.toLowerCase() === 'details') {
+                        active.parentNode.open = true;
+                    }
+                })();
+            </script>

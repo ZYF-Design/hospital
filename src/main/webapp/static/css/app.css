@@ -1,0 +1,297 @@
+/* ===================================================================
+   医院门诊预约挂号系统 · 全局样式
+   设计取向：浅色、留白、医疗蓝主色；不用 UI 框架，纯手写 CSS
+   （实训要求 JSP 只做展示，样式与逻辑分离，便于答辩时讲清每个类的作用）
+   =================================================================== */
+
+:root {
+    --primary: #1677ff;
+    --primary-dark: #0e5fd8;
+    --primary-light: #e8f1ff;
+    --teal: #13c2c2;
+    --success: #16a34a;
+    --warning: #d97706;
+    --danger: #dc2626;
+    --text: #1f2937;
+    --text-sub: #6b7280;
+    --border: #e5e7eb;
+    --bg: #f5f7fa;
+    --white: #ffffff;
+    --radius: 8px;
+    --shadow: 0 1px 3px rgba(15, 23, 42, .06), 0 6px 16px rgba(15, 23, 42, .04);
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", Arial, sans-serif;
+    font-size: 14px;
+    color: var(--text);
+    background: var(--bg);
+    line-height: 1.6;
+}
+
+a { color: var(--primary); text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1, h2, h3, h4 { margin: 0 0 12px; font-weight: 600; }
+h2 { font-size: 20px; }
+h3 { font-size: 16px; }
+
+/* ---------------- 患者端顶栏 ---------------- */
+.topbar {
+    height: 60px;
+    background: linear-gradient(90deg, #1677ff, #2e9bff);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    box-shadow: 0 2px 8px rgba(22, 119, 255, .25);
+}
+.topbar .brand { font-size: 17px; font-weight: 700; letter-spacing: .5px; margin-right: 32px; }
+.topbar .brand span { opacity: .75; font-weight: 400; font-size: 13px; margin-left: 8px; }
+.topbar .nav { display: flex; gap: 4px; flex: 1; }
+.topbar .nav a {
+    color: rgba(255, 255, 255, .88);
+    padding: 6px 14px;
+    border-radius: 16px;
+    font-size: 14px;
+}
+.topbar .nav a:hover { background: rgba(255, 255, 255, .16); text-decoration: none; }
+.topbar .nav a.active { background: #fff; color: var(--primary); font-weight: 600; }
+.topbar .user { font-size: 13px; display: flex; align-items: center; gap: 12px; }
+.topbar .user a { color: #fff; border: 1px solid rgba(255, 255, 255, .6); padding: 3px 12px; border-radius: 14px; }
+.topbar .user a:hover { background: #fff; color: var(--primary); text-decoration: none; }
+
+/* ---------------- 通用容器 ---------------- */
+.container { max-width: 1080px; margin: 24px auto 60px; padding: 0 16px; }
+.container-wide { max-width: 1280px; margin: 24px auto 60px; padding: 0 16px; }
+
+.card {
+    background: var(--white);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 20px 24px;
+    margin-bottom: 18px;
+}
+.card-title {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--border);
+}
+.card-title h3 { margin: 0; }
+.card-title .sub { color: var(--text-sub); font-size: 13px; font-weight: 400; }
+
+/* ---------------- 后台框架：左菜单 + 顶栏 ---------------- */
+.admin-wrap { display: flex; min-height: 100vh; }
+.sidebar {
+    width: 208px; flex: 0 0 208px;
+    background: #111c33; color: #b9c4d6;
+    padding: 0 0 24px;
+}
+.sidebar .logo {
+    display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
+    gap: 3px; min-height: 68px; padding: 12px 20px;
+    color: #fff; font-size: 17px; font-weight: 700; letter-spacing: 1.5px; line-height: 1.25;
+    border-bottom: 1px solid rgba(255, 255, 255, .08);
+}
+.sidebar .logo small {
+    display: block; font-size: 11px; font-weight: 400;
+    opacity: .55; letter-spacing: .5px;
+}
+.sidebar .group { padding: 16px 20px 6px; font-size: 12px; color: #5f6f88; letter-spacing: 1px; }
+.sidebar a {
+    display: block; padding: 10px 20px; color: #b9c4d6; font-size: 14px;
+}
+.sidebar a:hover { background: rgba(255, 255, 255, .06); color: #fff; text-decoration: none; }
+.sidebar a.active { background: var(--primary); color: #fff; font-weight: 600; }
+
+/* ---------------- 后台左菜单：可折叠分组 ---------------- */
+.nav-group { display: block; margin: 0; }
+.nav-group > summary {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 15px 20px 7px;
+    font-size: 12px; color: #6b7c96; letter-spacing: 1.2px;
+    cursor: pointer; list-style: none; user-select: none;
+    transition: color .15s;
+}
+.nav-group > summary::-webkit-details-marker { display: none; }
+.nav-group > summary::after {
+    content: ""; width: 0; height: 0;
+    border-left: 4px solid transparent; border-right: 4px solid transparent;
+    border-top: 5px solid currentColor;
+    transition: transform .18s;
+}
+.nav-group:not([open]) > summary::after { transform: rotate(-90deg); }
+.nav-group > summary:hover { color: #9fb2cc; }
+.nav-group > a {
+    display: block; padding: 9px 20px; color: #b9c4d6; font-size: 14px;
+    border-left: 2px solid transparent;
+}
+.nav-group > a:hover { background: rgba(255, 255, 255, .06); color: #fff; text-decoration: none; }
+.nav-group > a.active {
+    background: var(--primary); color: #fff; font-weight: 600;
+    border-left-color: #7fc4ff;
+}
+.admin-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.admin-header {
+    height: 60px; background: #fff; display: flex; align-items: center;
+    padding: 0 24px; border-bottom: 1px solid var(--border);
+}
+.admin-header .title { font-size: 16px; font-weight: 600; flex: 1; }
+.admin-header .meta { color: var(--text-sub); font-size: 13px; display: flex; gap: 16px; align-items: center; }
+.admin-body { padding: 20px 24px 48px; }
+
+/* ---------------- 按钮 ---------------- */
+.btn {
+    display: inline-block; padding: 7px 16px; border-radius: 6px; cursor: pointer;
+    border: 1px solid var(--border); background: #fff; color: var(--text);
+    font-size: 14px; font-family: inherit; line-height: 1.5; text-align: center;
+}
+.btn:hover { border-color: var(--primary); color: var(--primary); text-decoration: none; }
+.btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+.btn-primary:hover { background: var(--primary-dark); border-color: var(--primary-dark); color: #fff; }
+.btn-danger { background: #fff; border-color: #fca5a5; color: var(--danger); }
+.btn-danger:hover { background: var(--danger); border-color: var(--danger); color: #fff; }
+.btn-sm { padding: 3px 10px; font-size: 13px; }
+.btn-lg { padding: 10px 28px; font-size: 15px; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn-block { display: block; width: 100%; }
+
+/* ---------------- 表格 ---------------- */
+.table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.table th, .table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.table th { background: #fafbfc; color: var(--text-sub); font-weight: 600; font-size: 13px; white-space: nowrap; }
+.table tbody tr:hover { background: #fafcff; }
+.table .num { font-variant-numeric: tabular-nums; }
+.table-empty { text-align: center; color: var(--text-sub); padding: 32px 0 !important; }
+
+/* ---------------- 表单 ---------------- */
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; }
+.form-item { display: flex; flex-direction: column; }
+.form-item.full { grid-column: 1 / -1; }
+.form-item label { font-size: 13px; color: var(--text-sub); margin-bottom: 6px; }
+.form-item label .req { color: var(--danger); }
+input[type=text], input[type=password], input[type=date], input[type=number], input[type=tel], select, textarea {
+    width: 100%; padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px;
+    font-size: 14px; font-family: inherit; color: var(--text); background: #fff;
+}
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(22, 119, 255, .12); }
+textarea { min-height: 84px; resize: vertical; }
+.form-actions { margin-top: 18px; display: flex; gap: 10px; }
+.hint { color: var(--text-sub); font-size: 12px; margin-top: 4px; }
+
+/* ---------------- 标签 ---------------- */
+.tag { display: inline-block; padding: 1px 9px; border-radius: 10px; font-size: 12px; line-height: 18px; }
+.tag-blue { background: var(--primary-light); color: var(--primary); }
+.tag-green { background: #e8f7ee; color: var(--success); }
+.tag-gray { background: #f1f3f5; color: var(--text-sub); }
+.tag-orange { background: #fff4e6; color: var(--warning); }
+.tag-red { background: #fee2e2; color: var(--danger); }
+
+/* ---------------- 提示条 ---------------- */
+.alert { padding: 10px 14px; border-radius: 6px; margin-bottom: 16px; font-size: 14px; }
+.alert-success { background: #e8f7ee; color: #15803d; border: 1px solid #bbf7d0; }
+.alert-error { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+.alert-info { background: var(--primary-light); color: var(--primary-dark); border: 1px solid #bfdbfe; }
+
+/* ---------------- 分页 ---------------- */
+.pager { display: flex; align-items: center; gap: 8px; margin-top: 16px; justify-content: flex-end; }
+.pager .info { color: var(--text-sub); font-size: 13px; margin-right: auto; }
+.pager a, .pager span.cur {
+    padding: 4px 11px; border: 1px solid var(--border); border-radius: 5px; background: #fff; font-size: 13px;
+}
+.pager span.cur { background: var(--primary); border-color: var(--primary); color: #fff; }
+.pager .disabled { color: #c3c9d4; pointer-events: none; }
+
+/* ---------------- 患者端科室卡片 ---------------- */
+.dept-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+.dept-card {
+    border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px;
+    background: #fff; transition: all .18s;
+}
+.dept-card:hover { border-color: var(--primary); box-shadow: 0 4px 14px rgba(22, 119, 255, .12); transform: translateY(-1px); }
+.dept-card .name { font-size: 16px; font-weight: 600; color: var(--text); }
+.dept-card .intro { color: var(--text-sub); font-size: 13px; margin: 6px 0 10px; min-height: 40px; }
+.dept-card .foot { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-sub); }
+.dept-card .kids { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+.dept-card .kids a {
+    font-size: 12px; padding: 2px 10px; background: var(--primary-light); border-radius: 10px; color: var(--primary);
+}
+.dept-card .kids a:hover { text-decoration: none; background: #d6e7ff; }
+
+/* ---------------- 医生卡片 ---------------- */
+.doctor-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+.doctor-card { display: flex; gap: 14px; border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; background: #fff; }
+.doctor-card:hover { border-color: var(--primary); box-shadow: var(--shadow); }
+.avatar { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; background: var(--primary-light); flex: 0 0 56px; }
+.avatar-text {
+    width: 56px; height: 56px; border-radius: 50%; background: var(--primary-light); color: var(--primary);
+    display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 600; flex: 0 0 56px;
+}
+.doctor-card .name { font-size: 15px; font-weight: 600; }
+.doctor-card .title-tag { font-size: 12px; color: var(--warning); margin-left: 6px; }
+.doctor-card .spec { color: var(--text-sub); font-size: 13px; margin: 4px 0 8px; }
+.doctor-card .fee { color: var(--danger); font-weight: 600; }
+
+/* ---------------- 号源时段 ---------------- */
+.slot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; }
+.slot-chip {
+    border: 1px solid var(--border); border-radius: 6px; padding: 6px 0; text-align: center;
+    font-size: 13px; cursor: pointer; background: #fff;
+}
+.slot-chip input { display: none; }
+.slot-chip span { display: block; }
+.slot-chip.on, .slot-chip:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
+.slot-chip.disabled { background: #f5f5f5; color: #c3c9d4; cursor: not-allowed; border-style: dashed; }
+
+.period-row { border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 12px; }
+.period-row .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+
+/* ---------------- 统计卡片 ---------------- */
+.kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 18px; }
+.kpi { background: #fff; border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow); border-left: 3px solid var(--primary); }
+.kpi .label { color: var(--text-sub); font-size: 13px; }
+.kpi .value { font-size: 26px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.kpi.green { border-left-color: var(--success); }
+.kpi.orange { border-left-color: var(--warning); }
+.kpi.teal { border-left-color: var(--teal); }
+
+.chart-box { height: 300px; }
+
+/* ---------------- 登录页 ---------------- */
+.auth-page {
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #e8f1ff 0%, #f5f7fa 55%, #e6f7f7 100%);
+}
+.auth-card {
+    width: 400px; background: #fff; border-radius: 12px; padding: 34px 34px 28px;
+    box-shadow: 0 12px 40px rgba(15, 23, 42, .1);
+}
+.auth-card h1 { font-size: 21px; text-align: center; margin-bottom: 4px; }
+.auth-card .sub { text-align: center; color: var(--text-sub); font-size: 13px; margin-bottom: 22px; }
+.auth-card .form-item { margin-bottom: 14px; }
+.captcha-row { display: flex; gap: 10px; }
+.captcha-row img { height: 38px; border-radius: 6px; cursor: pointer; border: 1px solid var(--border); }
+.auth-foot { text-align: center; font-size: 13px; color: var(--text-sub); margin-top: 16px; }
+
+/* ---------------- 空状态 / 小工具 ---------------- */
+.empty { text-align: center; color: var(--text-sub); padding: 40px 0; }
+.muted { color: var(--text-sub); }
+.mt8 { margin-top: 8px; } .mt16 { margin-top: 16px; } .mt24 { margin-top: 24px; }
+.mb0 { margin-bottom: 0; }
+.right { text-align: right; }
+.nowrap { white-space: nowrap; }
+.flex-between { display: flex; justify-content: space-between; align-items: center; }
+.amount { color: var(--danger); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* ---------------- 患者端支付：支付方式单选卡片 ---------------- */
+.pay-way-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 6px; }
+.pay-way {
+    display: block; border: 1px solid var(--border); border-radius: 8px;
+    padding: 14px 10px; text-align: center; cursor: pointer;
+    background: #fff; color: var(--text); font-size: 14px; transition: all .15s; user-select: none;
+}
+.pay-way input { display: none; }
+.pay-way .sub { display: block; font-size: 12px; color: var(--text-sub); margin-top: 2px; }
+.pay-way:hover { border-color: var(--primary); }
+.pay-way.on { border-color: var(--primary); background: var(--primary-light); color: var(--primary-dark); font-weight: 600; }

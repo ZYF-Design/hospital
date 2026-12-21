@@ -1,0 +1,7 @@
+<%-- 分页条：使用前设置 page（Page 对象）与 pageUrl（已带 ? 或 & 的地址前缀） --%>
+<div class="pager">
+    <span class="info">共 ${pageResult.total} 条 · 第 ${pageResult.pageNo}/${pageResult.totalPages} 页</span>
+    <a class="${pageResult.hasPrev ? '' : 'disabled'}" href="${pageUrl}pageNo=${pageResult.prevPage}">上一页</a>
+    <span class="cur">${pageResult.pageNo}</span>
+    <a class="${pageResult.hasNext ? '' : 'disabled'}" href="${pageUrl}pageNo=${pageResult.nextPage}">下一页</a>
+</div>

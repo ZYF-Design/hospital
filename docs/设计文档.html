@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>医院门诊预约挂号系统 项目设计文档</title>
+<style>
+  body { font-family: "宋体", SimSun, serif; font-size: 12pt; line-height: 1.5; color: #000; }
+  h1 { font-family: "黑体", SimHei, sans-serif; font-size: 16pt; color: #000; margin: 22pt 0 10pt; }
+  h2 { font-family: "黑体", SimHei, sans-serif; font-size: 14pt; color: #000; margin: 16pt 0 8pt; }
+  h3 { font-family: "黑体", SimHei, sans-serif; font-size: 12pt; color: #000; margin: 12pt 0 6pt; }
+  p { margin: 6pt 0; text-indent: 2em; }
+  p.noindent { text-indent: 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 10.5pt; margin: 8pt 0; }
+  th, td { border: 1px solid #333; padding: 4pt 6pt; vertical-align: top; }
+  th { background: #e8eef7; font-family: "黑体", SimHei, sans-serif; text-align: center; }
+  td.c { text-align: center; }
+  .cap { text-align: center; font-size: 10.5pt; font-family: "黑体", SimHei, sans-serif; margin: 4pt 0 12pt; text-indent: 0; }
+  .fig { text-align: center; margin: 10pt 0 2pt; }
+  .cover-title { text-align: center; font-family: "黑体", SimHei, sans-serif; font-size: 26pt; margin: 90pt 0 12pt; text-indent: 0; }
+  .cover-sub { text-align: center; font-size: 16pt; margin: 0 0 60pt; text-indent: 0; }
+  .cover-info { text-align: center; font-size: 13pt; line-height: 2.2; text-indent: 0; }
+  .code { font-family: Consolas, "Courier New", monospace; font-size: 10pt; background: #f5f5f5; }
+  table.ft { font-size: 9pt; }
+  table.ft th, table.ft td { padding: 2.5pt 4pt; }
+  p.tbl-cap { margin: 12pt 0 3pt; font-size: 10.5pt; }
+  .keys { font-size: 9pt; color: #222; }
+  ul, ol { margin: 6pt 0 6pt 0; }
+  li { margin: 3pt 0; }
+</style>
+</head>
+<body>
+
+<p class="cover-title">企业应用开发实训</p>
+<p class="cover-title">项目设计文档</p>
+<p class="cover-sub">医院门诊预约挂号系统</p>
+
+<p class="cover-info">
+项目编号：选题 22　｜　业务类型：预约管理　｜　难度：★★★<br/>
+实训班级：软件技术 2502 班<br/>
+组　　号：第 16 组<br/>
+小组成员：章钧（组长，后端与数据库）、李昌奕（前端 JSP 与交互）、杨旺（测试与文档）<br/>
+指导教师：严丹<br/>
+完成日期：2026 年 12 月
+</p>
+
+<h1>前　言</h1>
+
+<h2>一、开发目的</h2>
+<p>本项目是《Java Web 应用开发》课程的期末综合实训成果。课程以网上商城为主线，逐章完成了需求分析、环境搭建、Servlet 开发、用户注册登录、JSP 与 EL／JSTL 页面渲染、商品展示与检索、购物车与订单、过滤器与监听器、文件与流操作、连接池与线程、系统测试等任务。本次实训的目的，是把这些分散的技术点重新组织成一个完整可运行的业务系统，检验三方面能力：把零散技术组织成系统的能力、把需求写成文档再落成代码的能力、在 JDK 17 ＋ Servlet 6 ＋ Tomcat 10.1 这套 jakarta 技术栈下独立解决问题的能力。</p>
+<p>选择「医院门诊预约挂号」这一选题，是因为它的核心矛盾非常具体——<b>号源是有限资源，必须保证不被超卖</b>。这个问题无法靠页面提示解决，必须落到数据库的条件更新、唯一索引与事务边界上。围绕它展开，可以自然地串起权限、分页查询、增删改查、文件上传、状态流转、统计导出、监听器、测试部署八项基础能力。</p>
+
+<h2>二、开发背景</h2>
+<p>学校周边医院的门诊挂号长期存在三个痛点：一是现场排队时间长，热门科室早上 7 点就排满；二是号源不透明，患者不知道自己想看的医生当天还有没有号；三是爽约成本低，挂上号不来也不会被记录，导致真正需要的人挂不到。线上预约挂号把「号源」变成可查询、可锁定、可回收的数据对象，患者在家中即可完成挂号，医院也能按科室、医生、时段统计门诊量并识别爽约行为。</p>
+
+<h2>三、定义（功能模块）</h2>
+<p>系统按业务划分为六个模块，与选题库「选题 22」的模块要求一一对应：</p>
+<table>
+<tr><th style="width:8%">序号</th><th style="width:22%">模块</th><th>功能说明</th></tr>
+<tr><td class="c">①</td><td>科室与医生</td><td>科室采用「一级—二级」树形结构（如 内科 → 呼吸内科）；医生归属科室，维护职称、擅长方向、挂号费、头像；患者端按科室浏览医生。</td></tr>
+<tr><td class="c">②</td><td>号源管理</td><td>按「医生 + 日期 + 上午/下午」建排班，排班保存时同步生成 N 个号源；支持补生成、停诊（关闭未约号源）、恢复出诊、查看号源明细。</td></tr>
+<tr><td class="c">③</td><td>预约挂号</td><td>患者选科室→选医生→选时段→选号序与就诊人→确认；号源 CAS 扣减、生成挂号费账单；支持查看与取消预约、爽约自动标记。</td></tr>
+<tr><td class="c">④</td><td>就诊与处方</td><td>医生查看当日候诊列表，点「接诊」推进状态并生成病历；书写主诉、诊断、医嘱，开处方（主表 + 药品明细），服务端按数量×单价汇总金额。</td></tr>
+<tr><td class="c">⑤</td><td>收费</td><td>挂号费与处方费统一落到收费单；患者端「我的缴费」自行选择支付宝 / 微信 / 现金并生成发票号，后台收费管理只读查看缴费结果；取消预约时挂号费自动置为已退。</td></tr>
+<tr><td class="c">⑥</td><td>统计</td><td>ECharts 展示近 7 天挂号量趋势、科室分布、医生工作量；卡片展示今日挂号量、待就诊数、爽约率、号源使用率；挂号明细导出 CSV。</td></tr>
+</table>
+
+<h2>四、开发平台</h2>
+<table>
+<tr><th style="width:22%">类别</th><th style="width:34%">具体环境</th><th>说明</th></tr>
+<tr><td>JDK</td><td>JDK 17（LTS）</td><td>Language Level 与编译版本均为 17</td></tr>
+<tr><td>Web 容器</td><td>Apache Tomcat 10.1.x</td><td>实现 Servlet 6.0 / JSP 3.1 / EL 5.0，jakarta 命名空间</td></tr>
+<tr><td>数据库</td><td>MySQL 8.0（InnoDB / utf8mb4）</td><td>驱动 com.mysql.cj.jdbc.Driver</td></tr>
+<tr><td>页面技术</td><td>JSP 3.1 + EL 5.0 + JSTL 3.0（Jakarta 版）</td><td>JSP 只做展示，列表统一 c:forEach 渲染</td></tr>
+<tr><td>数据访问</td><td>JDBC + HikariCP 5.1</td><td>全部 SQL 预编译，禁止字符串拼接</td></tr>
+<tr><td>构建与工具</td><td>Maven / IntelliJ IDEA 2023 / Navicat / Git</td><td>依赖由 Maven 统一管理，每日提交</td></tr>
+</table>
+
+<h1>第 1 章　项目开发计划书</h1>
+
+<h2>1.1 项目范围</h2>
+<p>本系统覆盖<b>门诊预约挂号的完整闭环</b>：从科室与医生基础资料维护开始，经排班放号、患者挂号、医生接诊开方，到患者自助缴费与数据统计结束。范围内共 6 个业务模块、12 张数据表、8 个 Servlet 控制器、9 个 DAO、8 个 Service。</p>
+<p class="noindent"><b>不在本期范围（列入后续工作）：</b>住院与床位管理、医保结算与对账、检验检查报告回传、短信／微信真实通知（当前仅站内提示）、多院区与医联体、自助机与移动端原生 App。这些功能依赖外部系统对接，超出 4 周实训工作量。</p>
+
+<h2>1.2 客户资料</h2>
+<table>
+<tr><th style="width:16%">项目</th><th>内容</th></tr>
+<tr><td>客户名称</td><td>仁和医院（实训模拟客户，取自校内合作医院场景）</td></tr>
+<tr><td>业务部门</td><td>门诊部（挂号室）、信息科</td></tr>
+<tr><td>现状</td><td>现场窗口挂号，纸质排班表，号源靠人工控制；无线上渠道；爽约无记录</td></tr>
+<tr><td>核心诉求</td><td>① 号源线上可查、可锁、可回收，不得超卖；② 三个角色权限清晰互不越权；③ 能按科室与医生统计门诊量</td></tr>
+<tr><td>约束条件</td><td>仅使用课程已学的 Jakarta EE 原生技术栈，不引入 Spring 等框架；机房单机部署，MySQL 在本机</td></tr>
+<tr><td>对接人</td><td>指导教师 严丹（需求确认与阶段验收）</td></tr>
+</table>
+
+<h2>1.3 项目成果</h2>
+<table>
+<tr><th style="width:8%">序号</th><th style="width:26%">成果物</th><th style="width:22%">形式</th><th>说明</th></tr>
+<tr><td class="c">1</td><td>系统源代码</td><td>Maven 工程（war）</td><td>52 个 Java 类 + 24 个 JSP／JSPF + 1 个 CSS</td></tr>
+<tr><td class="c">2</td><td>数据库脚本</td><td>SQL 文件</td><td>建库 + 12 张表 + 初始数据 + 号源生成存储过程</td></tr>
+<tr><td class="c">3</td><td>项目设计文档</td><td>docx / pdf</td><td>本文件，含用例图、类图、时序图、原型、测试用例</td></tr>
+<tr><td class="c">4</td><td>单元测试代码</td><td>JUnit 5</td><td>6 个测试类，20 条用例</td></tr>
+<tr><td class="c">5</td><td>答辩 PPT</td><td>pptx（≤15 页）</td><td>演示主链路与并发控制</td></tr>
+<tr><td class="c">6</td><td>部署说明</td><td>README.md</td><td>5 步从零启动，含常见问题</td></tr>
+</table>
+
+<h2>1.4 资源需求</h2>
+<table>
+<tr><th style="width:16%">资源类型</th><th style="width:26%">需求</th><th>用途／备注</th></tr>
+<tr><td>人力</td><td>3 人 × 19 个工作日 × 4 学时</td><td>后端 1 人、前端 1 人、测试文档 1 人，均需参与编码</td></tr>
+<tr><td>硬件</td><td>笔记本 3 台（16G 内存 / 500G 硬盘）</td><td>机房一人一机，各自部署演示</td></tr>
+<tr><td>软件</td><td>JDK 17、Tomcat 10.1、MySQL 8.0、IDEA、Navicat、Git</td><td>全部免费或机房已授权</td></tr>
+<tr><td>第三方库</td><td>jakarta.servlet-api 6.0、jakarta.servlet.jsp.jstl 3.0、mysql-connector-j 8.3、HikariCP 5.1、slf4j 2.0、junit-jupiter 5.10</td><td>Maven 统一管理，避免手工拷 jar 造成版本错配</td></tr>
+<tr><td>外部服务</td><td>ECharts 5.5（CDN 或本地 echarts.min.js）</td><td>统计图表渲染</td></tr>
+</table>
+
+<h2>1.5 任务分配</h2>
+<table>
+<tr><th style="width:10%">阶段</th><th style="width:26%">任务</th><th style="width:16%">负责人</th><th style="width:16%">起止</th><th>交付</th></tr>
+<tr><td class="c">需求</td><td>需求分析、用例建模、功能清单</td><td>李昌奕</td><td>12-15 — 12-16</td><td>第 2 章初稿</td></tr>
+<tr><td class="c">设计</td><td>数据库设计、E-R、建库脚本</td><td>章钧</td><td>12-16 — 12-17</td><td>12 张表 + 初始数据</td></tr>
+<tr><td class="c">设计</td><td>界面原型、CSS 框架</td><td>李昌奕</td><td>12-16 — 12-18</td><td>7 幅原型 + app.css</td></tr>
+<tr><td class="c">搭建</td><td>环境搭建、包结构、连接池、登录页跑通</td><td>章钧</td><td>12-17 — 12-18</td><td>可运行空框架</td></tr>
+<tr><td class="c">编码</td><td>用户注册登录、验证码、Session、AuthFilter</td><td>章钧</td><td>12-21</td><td>用户模块</td></tr>
+<tr><td class="c">编码</td><td>列表分页、科室与医生 CRUD</td><td>李昌奕</td><td>12-22</td><td>后台基础框架</td></tr>
+<tr><td class="c">编码</td><td>排班与号源生成、预约挂号主链路</td><td>章钧</td><td>12-23 — 12-24</td><td>模块②③ 主流程</td></tr>
+<tr><td class="c">编码</td><td>接诊、病历、处方主从表</td><td>章钧 + 李昌奕</td><td>12-28 — 12-29</td><td>模块④</td></tr>
+<tr><td class="c">编码</td><td>收费、统计图表、CSV 导出、头像上传</td><td>李昌奕</td><td>12-29 — 12-30</td><td>模块⑤⑥</td></tr>
+<tr><td class="c">测试</td><td>单元测试 20 条、集成测试 10 条、缺陷登记</td><td>杨旺</td><td>1-04 — 1-05</td><td>第 4 章 + 缺陷清单</td></tr>
+<tr><td class="c">交付</td><td>部署验证、操作手册、文档定稿、答辩 PPT</td><td>全员</td><td>1-05 — 1-06</td><td>全部交付物</td></tr>
+</table>
+
+<h1>第 2 章　系统需求规格说明书</h1>
+
+<h2>2.1 业务概述</h2>
+<p>门诊挂号的业务本质是<b>有限资源的抢占与回收</b>。一个「号」在数据库里是一条号源记录，状态依次为：可预约 → 已预约 → 已就诊；岔路是「已取消」（患者主动退号，号源回流）与「爽约」（过期未到，号源作废）。系统的所有复杂点都来自这条状态链：扣号必须原子、退号必须回滚状态、状态推进必须有前置条件。</p>
+
+<h2>2.2 角色与权限</h2>
+<table>
+<tr><th style="width:14%">角色</th><th style="width:16%">系统账号</th><th style="width:35%">可访问范围</th><th>权限控制方式</th></tr>
+<tr><td>患者</td><td>t_user.role = PATIENT</td><td>/patient/*：浏览科室医生、查询号源、挂号、取消、我的缴费、维护就诊人</td><td rowspan="3">AuthFilter 按 URL 前缀拦截；未登录跳登录页并记录原地址；越权返回 403</td></tr>
+<tr><td>医生</td><td>t_user.role = DOCTOR</td><td>/doctor/*：候诊列表、接诊、病历与处方</td></tr>
+<tr><td>挂号员（管理员）</td><td>t_user.role = ADMIN</td><td>/admin/*：科室、医生、排班与号源、收费查看、统计</td></tr>
+</table>
+
+<h2>2.3 功能需求清单</h2>
+<table>
+<tr><th style="width:10%">编号</th><th style="width:22%">功能</th><th style="width:34%">关键约束</th><th>所属模块</th></tr>
+<tr><td class="c">F-01</td><td>注册 / 登录 / 注销</td><td>验证码一次性；密码加盐 MD5；登录成功换 SessionId；同一账号 4—20 位字母开头</td><td>①</td></tr>
+<tr><td class="c">F-02</td><td>科室树维护</td><td>有子科室或有医生时禁止删除</td><td>①</td></tr>
+<tr><td class="c">F-03</td><td>医生档案维护</td><td>头像 jpg/png/gif ≤2MB，UUID 重命名；已有排班的医生禁止删除</td><td>①</td></tr>
+<tr><td class="c">F-04</td><td>排班与号源生成</td><td>同医生同日同时段唯一；号源数 1—50；只能排未来 30 天</td><td>②</td></tr>
+<tr><td class="c">F-05</td><td>停诊 / 恢复</td><td>停诊只关闭未约号源，已约不动；恢复时把停诊号放回可用池</td><td>②</td></tr>
+<tr><td class="c">F-06</td><td>预约挂号</td><td>号源 CAS 扣减；同一就诊人同日同时段只能挂 1 个号；生成挂号费账单</td><td>③</td></tr>
+<tr><td class="c">F-07</td><td>取消预约</td><td>仅「已预约」且就诊日期未到；退号 + 账单置退，三表同事务</td><td>③</td></tr>
+<tr><td class="c">F-08</td><td>接诊</td><td>仅本科室医生本人；状态 BOOKED → VISITED，自动建空病历</td><td>④</td></tr>
+<tr><td class="c">F-09</td><td>病历与处方</td><td>诊断必填；金额由服务端按数量×单价计算，前端传价不信任</td><td>④</td></tr>
+<tr><td class="c">F-10</td><td>收费</td><td>带 pay_status=0 条件，重复点击不重复入账；生成发票号</td><td>⑤</td></tr>
+<tr><td class="c">F-11</td><td>统计与导出</td><td>近 7 天趋势、科室分布、医生工作量、爽约率；CSV 带 UTF-8 BOM</td><td>⑥</td></tr>
+<tr><td class="c">F-12</td><td>爽约标记</td><td>监听器启动守护线程，每日标记过期未就诊的预约</td><td>③</td></tr>
+</table>
+
+<h2>2.4 用例图</h2>
+<div class="fig"><img src="figs/fig2-1_usecase.png" width="600"/></div>
+<p class="cap">图 2.1　系统用例图</p>
+
+<h2>2.5 用例描述</h2>
+
+<h3>UC-01　预约挂号</h3>
+<table>
+<tr><th style="width:14%">项目</th><th>内容</th></tr>
+<tr><td>参与者</td><td>患者</td></tr>
+<tr><td>前置条件</td><td>已登录（Session 中存在 loginUser）；账号下至少有一位实名就诊人；目标班次存在可用号源</td></tr>
+<tr><td>后置条件</td><td>号源状态变为「已预约」；生成一条预约单（状态 BOOKED）与一张未缴的挂号费账单；三表数据一致</td></tr>
+<tr><td>主流程</td><td>1. 患者进入科室列表并选择科室；2. 选择医生，系统展示未来 7 天排班与余号；3. 选择班次，系统列出该班次可用号序与账号下的就诊人；4. 选择号序与就诊人后提交；5. 系统校验就诊人归属、号源状态、日期、同人同日重复；6. CAS 占号；7. 写预约单与账单；8. 提交事务，回显单号、号序、就诊时间</td></tr>
+<tr><td>异常流程</td><td>A1 号源已被他人占用 → 提示「手慢了，这个号刚被别人约走」并刷新号列表；A2 同一就诊人当天该时段已有预约 → 提示先取消原预约；A3 就诊人不属于当前账号 → 拒绝并返回；A4 提交瞬间被并发抢占（影响行数 0）→ 回滚并提示重试</td></tr>
+<tr><td>业务规则</td><td>一个号源只能被一张预约单占用（数据库唯一索引 uk_appt_slot 兜底）；不允许预约过去的日期</td></tr>
+</table>
+
+<h3>UC-02　取消预约</h3>
+<table>
+<tr><th style="width:14%">项目</th><th>内容</th></tr>
+<tr><td>参与者</td><td>患者</td></tr>
+<tr><td>前置条件</td><td>该预约单属于当前账号，状态为「已预约」，且就诊日期在今天之后</td></tr>
+<tr><td>后置条件</td><td>预约单状态变为「已取消」并记录取消时间；号源回到「可预约」（version +1）；挂号费账单置为「已退」</td></tr>
+<tr><td>主流程</td><td>1. 在「我的预约」找到目标单；2. 点「取消预约」并确认；3. 系统校验归属、状态、日期；4. 带旧状态条件更新预约单；5. 释放号源；6. 账单置退；7. 提交事务并提示「已取消预约，号源已退回」</td></tr>
+<tr><td>异常流程</td><td>A1 就诊当天或已过期 → 提示到窗口办理；A2 状态已变为「已就诊」（医生刚接诊）→ 影响行数 0，提示刷新</td></tr>
+</table>
+
+<h3>UC-03　接诊与开处方</h3>
+<table>
+<tr><th style="width:14%">项目</th><th>内容</th></tr>
+<tr><td>参与者</td><td>医生</td></tr>
+<tr><td>前置条件</td><td>医生已登录并绑定了医生档案；预约单属于该医生且状态为「已预约」</td></tr>
+<tr><td>后置条件</td><td>预约单状态变为「已就诊」并记录接诊时间；号源置为「已就诊」；生成一条病历；保存后生成／更新处方与处方费账单</td></tr>
+<tr><td>主流程</td><td>1. 打开工作台查看当日候诊列表（按上下午与号序排序）；2. 点「接诊」；3. 填写主诉、诊断、医嘱；4. 添加处方药品行（名称、规格、数量、单价、用法）；5. 保存；6. 系统重算金额、写病历与处方主从表、同步账单；7. 点「完成就诊」结束本次就诊</td></tr>
+<tr><td>异常流程</td><td>A1 患者已取消 → 接诊失败并提示；A2 操作他人号源 → 拒绝；A3 诊断为空的提交 → 后端拦截并提示</td></tr>
+</table>
+
+<h3>UC-04　排班与号源生成</h3>
+<table>
+<tr><th style="width:14%">项目</th><th>内容</th></tr>
+<tr><td>参与者</td><td>挂号员（管理员）</td></tr>
+<tr><td>前置条件</td><td>医生档案存在且为「出诊中」；所选日期在今天至 30 天内</td></tr>
+<tr><td>后置条件</td><td>新增一条排班记录，并按号源数生成 N 条号源记录（状态可预约），两者在同一事务内完成</td></tr>
+<tr><td>主流程</td><td>1. 进入「排班与号源」；2. 点「新增排班」；3. 选择医生、日期、上午／下午、号源数；4. 保存；5. 系统校验重复与范围，插入排班并批量插入号源；6. 列表显示已生成号源数与已约数</td></tr>
+<tr><td>异常流程</td><td>A1 同医生同日同时段已存在 → 提示重复（数据库唯一索引 uk_sched 兜底）；A2 对已生成号源的班次再点「生成号源」→ 幂等拒绝</td></tr>
+</table>
+
+<h3>UC-05　患者自助缴费</h3>
+<table>
+<tr><th style="width:14%">项目</th><th>内容</th></tr>
+<tr><td>参与者</td><td>患者（登录账号）</td></tr>
+<tr><td>前置条件</td><td>当前账号下存在未缴的挂号费或处方费账单</td></tr>
+<tr><td>后置条件</td><td>账单状态变为「已缴」，记录患者选择的支付方式、缴费时间、发票号；若为处方费，处方状态同步为「已缴费」</td></tr>
+<tr><td>主流程</td><td>1. 进入患者端「我的缴费」；2. 点「去支付」核对金额；3. 选择支付宝 / 微信支付 / 现金（到院窗口）；4. 点「确认支付」；5. 系统校验账单归属、支付方式白名单与 pay_status=0 后更新账单并生成发票号；6. 同步处方状态；7. 后台「收费管理」只读显示缴费结果</td></tr>
+<tr><td>异常流程</td><td>A1 账单已缴或已退 → 提示无需支付；A2 尝试支付他人账单 → 拒绝（非当前账号）；A3 非法支付方式 → 拒绝</td></tr>
+</table>
+
+<h3>UC-06　查看统计看板</h3>
+<table>
+<tr><th style="width:14%">项目</th><th>内容</th></tr>
+<tr><td>参与者</td><td>挂号员（管理员）</td></tr>
+<tr><td>前置条件</td><td>已登录且角色为 ADMIN</td></tr>
+<tr><td>后置条件</td><td>无数据变更（只读）</td></tr>
+<tr><td>主流程</td><td>1. 登录后默认进入统计看板；2. 查看顶部 5 个指标卡；3. 查看近 7 天挂号量折线、科室分布饼图、医生工作量柱状图；4. 选择日期区间导出挂号明细 CSV</td></tr>
+<tr><td>异常流程</td><td>A1 无挂号数据 → 图表显示空数据但页面不报错；A2 机房无外网导致 ECharts 未加载 → 显示文字提示，不影响其他功能</td></tr>
+</table>
+
+<h3>UC-07　维护就诊人档案</h3>
+<table>
+<tr><th style="width:14%">项目</th><th>内容</th></tr>
+<tr><td>参与者</td><td>患者</td></tr>
+<tr><td>前置条件</td><td>已登录</td></tr>
+<tr><td>后置条件</td><td>新增一条属于当前账号的实名就诊人记录；挂号时可被选择</td></tr>
+<tr><td>主流程</td><td>1. 进入「就诊人管理」；2. 填写姓名、18 位身份证号、性别、出生日期、手机号、与本人关系；3. 提交；4. 系统校验格式与重复身份证；5. 保存并回显列表（身份证脱敏展示）</td></tr>
+<tr><td>异常流程</td><td>A1 身份证 17 位 → 前端与后端同时拦截；A2 同一账号身份证重复 → 提示已建档</td></tr>
+</table>
+
+<h2>2.6 非功能需求</h2>
+<table>
+<tr><th style="width:20%">类别</th><th>要求</th><th style="width:26%">实现方式</th></tr>
+<tr><td>并发正确性</td><td>同一号源在任意并发下不得被两人同时占用</td><td>CAS 条件更新 + 唯一索引 uk_appt_slot 双保险</td></tr>
+<tr><td>数据一致性</td><td>挂号、取消、接诊、收费涉及的跨表操作要么全成功要么全回滚</td><td>Service 层显式事务，Repository 共用同一 Connection</td></tr>
+<tr><td>安全性</td><td>防 SQL 注入、防越权、密码不落明文、防会话固定</td><td>全程 PreparedStatement；AuthFilter；加盐 MD5；changeSessionId</td></tr>
+<tr><td>响应性能</td><td>列表页在本机环境下 ≤1s 返回</td><td>分页 LIMIT、避免 N+1 查询（统计用聚合 SQL + 相关子查询）</td></tr>
+<tr><td>可用性</td><td>业务失败给中文提示且不丢数据</td><td>BizException 统一转提示页，事务回滚</td></tr>
+<tr><td>可维护性</td><td>分层清晰、命名统一、SQL 集中在 DAO</td><td>MVC 三层 + 单一职责；注释说明「为什么」而非「做什么」</td></tr>
+</table>
+
+<h1>第 3 章　系统设计书</h1>
+
+<h2>3.1 总体架构</h2>
+<div class="fig"><img src="figs/fig3-1_arch.png" width="620"/></div>
+<p class="cap">图 3.1　系统总体架构（MVC 三层 + 横切组件）</p>
+<p>请求进入 Tomcat 后先经过 <b>EncodingFilter</b>（统一 UTF-8）与 <b>AuthFilter</b>（登录与角色校验），再由对应模块的 Servlet 接收。Servlet 只做三件事：取参数、调 Service、转发 JSP。业务规则与事务全部落在 Service；SQL 全部收敛在 DAO；JSP 用 EL 取值、JSTL 渲染，不出现 Java 业务代码。</p>
+
+<h2>3.2 包结构与职责</h2>
+<table>
+<tr><th style="width:26%">包</th><th style="width:14%">类数</th><th>职责</th></tr>
+<tr><td>com.hnkj.hospital.entity</td><td class="c">11</td><td>POJO，与数据表一一对应（Bill、Appointment 等）</td></tr>
+<tr><td>com.hnkj.hospital.dao</td><td class="c">11</td><td>BaseDao（通用预编译查询/更新/主键回填）+ 10 个实体 DAO</td></tr>
+<tr><td>com.hnkj.hospital.service</td><td class="c">8</td><td>UserService、PatientService、BaseDataService、ScheduleService、RegisterService、ClinicService、BillService、StatService</td></tr>
+<tr><td>com.hnkj.hospital.controller</td><td class="c">9</td><td>BaseServlet（方法名分发）+ 8 个模块 Servlet</td></tr>
+<tr><td>com.hnkj.hospital.filter</td><td class="c">2</td><td>EncodingFilter、AuthFilter</td></tr>
+<tr><td>com.hnkj.hospital.listener</td><td class="c">2</td><td>AppContextListener（连接池 + 定时任务）、OnlineCountListener（在线人数）</td></tr>
+<tr><td>com.hnkj.hospital.util</td><td class="c">8</td><td>DBUtil、Page、JsonUtil、MD5Util、CaptchaUtil、CsvUtil、ParamUtil、BizException</td></tr>
+</table>
+
+<h2>3.3 数据库设计</h2>
+<p>共 12 张表，全部 InnoDB + utf8mb4，建库脚本为 <b>16-医院门诊预约挂号系统-db.sql</b>（与 <span class="code">sql/hospital_registration.sql</span> 内容一致）。设计时遵循四条约定：① 主键统一自增 INT，业务单号另设唯一索引（对外展示、不参与关联）；② 金额一律 DECIMAL（不用 double，避免浮点误差）；③ 状态用 TINYINT／定长 VARCHAR 存枚举，不存中文；④ <b>每张表统一带 create_time、update_time</b>（DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP；update_time 带 ON UPDATE CURRENT_TIMESTAMP，记录变更时自动刷新）。全库共 <b>24 个外键约束</b>，E-R 图与各表字段清单逐一对应。</p>
+<h3>3.3.1 数据表清单</h3>
+<table>
+<tr><th style="width:6%">序号</th><th style="width:19%">表名</th><th style="width:14%">中文名</th><th>说明</th><th style="width:12%">脚本初始行数</th></tr>
+<tr><td class="c">1</td><td>t_user</td><td>用户表</td><td>三角色共用，role 区分；密码加盐 MD5</td><td class="c">10</td></tr>
+<tr><td class="c">2</td><td>t_department</td><td>科室表</td><td>parent_id 自关联形成科室树（根=0）</td><td class="c">8</td></tr>
+<tr><td class="c">3</td><td>t_doctor</td><td>医生表</td><td>user_id 一对一绑账号，dept_id 归属科室</td><td class="c">6</td></tr>
+<tr><td class="c">4</td><td>t_schedule</td><td>医生排班表</td><td>uk(doctor_id, work_date, period) 防重复排班</td><td class="c">84</td></tr>
+<tr><td class="c">5</td><td>t_slot</td><td>号源表</td><td>逐号记录，status + version 支撑 CAS 扣号</td><td class="c">1260</td></tr>
+<tr><td class="c">6</td><td>t_patient</td><td>就诊人表</td><td>实名档案，与账号一对多</td><td class="c">7</td></tr>
+<tr><td class="c">7</td><td>t_appointment</td><td>预约挂号单表</td><td>业务主表，uk_appt_slot 兜底并发</td><td class="c">8</td></tr>
+<tr><td class="c">8</td><td>t_medical_record</td><td>接诊记录表</td><td>一个预约单一条（uk_record_appt）</td><td class="c">5</td></tr>
+<tr><td class="c">9</td><td>t_prescription</td><td>处方主表</td><td>记录处方总额与缴费状态</td><td class="c">5</td></tr>
+<tr><td class="c">10</td><td>t_prescription_item</td><td>处方明细表</td><td>一行一种药品（处方主从明细）</td><td class="c">9</td></tr>
+<tr><td class="c">11</td><td>t_bill</td><td>收费单表</td><td>挂号费与处方费统一缴费、发票</td><td class="c">13</td></tr>
+<tr><td class="c">12</td><td>t_login_log</td><td>登录日志表</td><td>登录成功／失败留痕</td><td class="c">7</td></tr>
+</table>
+<p>建库脚本末尾会逐表打印行数，12 张表初始数据均不少于 5 条（上表最后一列）；表名以本清单为准，排班表为 <b>t_schedule</b>（不存在 t_schedule_medical）。</p>
+<h3>3.3.2 E-R 图与关系基数</h3>
+<div class="fig"><img src="figs/fig3-2_er.png" width="600"/></div>
+<p class="cap">图 3.2　数据库 E-R 图（12 张表；乌鸦脚=多端 n，单竖线=一端 1；橙色标签写明 1:1 / 1:n / m:n）</p>
+<p class="noindent"><b>基数约定：</b>1:1 = 用户—医生账号（uk_doctor_user）、预约单—号源（uk_appt_slot）、预约单—病历（uk_record_appt）；1:n = 科室→医生/排班、排班→号源、医生→预约单、就诊人→预约单、预约单→收费单、病历→处方→处方明细；m:n = 就诊人—医生（经 t_appointment 拆成两个 1:n）、处方—药品（经 t_prescription_item 以明细方式记录）；t_department.parent_id 为 1:n 自关联（根科室用 0，逻辑关联未加外键）。</p>
+<h3>3.3.3 数据表字段设计（12 张表逐一列出）</h3>
+<p>每张表上方标注该表的主键、唯一索引、普通索引与外键；字段表中「主/外键」列标出 PK／FK，「索引」列标出该字段参与的索引。</p>
+<p class="noindent tbl-cap"><b>表 3-1　t_user　用户表</b><br/><span class="keys">主键：id（自增）｜ 唯一索引：uk_user_username(username) ｜ 普通索引：idx_user_role(role) ｜ 外键：无</span></p>
+<table class="ft">
+<tr><th style="width:12%">字段名</th><th style="width:12%">类型(长度)</th><th style="width:5%">允许空</th><th style="width:18%">默认值</th><th style="width:15%">主/外键</th><th style="width:16%">索引</th><th>说明</th></tr>
+<tr><td>id</td><td>INT</td><td class="c">否</td><td>自增</td><td>主键</td><td>PRIMARY</td><td>用户主键</td></tr>
+<tr><td>username</td><td>VARCHAR(32)</td><td class="c">否</td><td>—</td><td>—</td><td>UK uk_user_username</td><td>登录账号（唯一，防并发重复注册）</td></tr>
+<tr><td>password</td><td>CHAR(32)</td><td class="c">否</td><td>—</td><td>—</td><td>—</td><td>密码（加盐 MD5，32 位）</td></tr>
+<tr><td>real_name</td><td>VARCHAR(32)</td><td class="c">否</td><td>—</td><td>—</td><td>—</td><td>真实姓名</td></tr>
+<tr><td>phone</td><td>VARCHAR(11)</td><td class="c">是</td><td>NULL</td><td>—</td><td>—</td><td>手机号</td></tr>
+<tr><td>id_card</td><td>VARCHAR(18)</td><td class="c">是</td><td>NULL</td><td>—</td><td>—</td><td>身份证号</td></tr>
+<tr><td>gender</td><td>TINYINT</td><td class="c">是</td><td>0</td><td>—</td><td>—</td><td>性别：0 未知 1 男 2 女</td></tr>
+<tr><td>role</td><td>VARCHAR(16)</td><td class="c">否</td><td>—</td><td>—</td><td>IDX idx_user_role</td><td>角色：PATIENT / DOCTOR / ADMIN</td></tr>
+<tr><td>status</td><td>TINYINT</td><td class="c">否</td><td>1</td><td>—</td><td>—</td><td>状态：1 正常 0 禁用</td></tr>
+<tr><td>avatar</td><td>VARCHAR(200)</td><td class="c">是</td><td>NULL</td><td>—</td><td>—</td><td>头像相对路径</td></tr>
+<tr><td>create_time</td><td>DATETIME</td><td class="c">否</td><td>CURRENT_TIMESTAMP</td><td>—</td><td>—</td><td>创建时间</td></tr>
+<tr><td>update_time</td><td>DATETIME</td><td class="c">否</td><td>CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP</td><td>—</td><td>—</td><td>更新时间（自动刷新）</td></tr>
+</table>
+<p class="noindent tbl-cap"><b>表 3-2　t_department　科室表</b><br/><span class="keys">主键：id（自增）｜ 唯一索引：uk_dept_code(code) ｜ 普通索引：idx_dept_parent(parent_id) ｜ 外键：无（parent_id 为逻辑自关联，根科室=0）</span></p>
+<table class="ft">
+<tr><th style="width:12%">字段名</th><th style="width:12%">类型(长度)</th><th style="width:5%">允许空</th><th style="width:18%">默认值</th><th style="width:15%">主/外键</th><th style="width:16%">索引</th><th>说明</th></tr>
+<tr><td>id</td><td>INT</td><td class="c">否</td><td>自增</td><td>主键</td><td>PRIMARY</td><td>科室主键</td></tr>
+<tr><td>parent_id</td><td>INT</td><td class="c">否</td><td>0</td><td>—（逻辑自关联）</td><td>IDX idx_dept_parent</td><td>父科室 id；0 表示一级科室</td></tr>
+<tr><td>name</td><td>VARCHAR(50)</td><td class="c">否</td><td>—</td><td>—</td><td>—</td><td>科室名称</td></tr>
+<tr><td>code</td><td>VARCHAR(20)</td><td class="c">是</td><td>NULL</td><td>—</td><td>UK uk_dept_code</td><td>科室编码</td></tr>
+<tr><td>location</td><td>VARCHAR(100)</td><td class="c">是</td><td>NULL</td><td>—</td><td>—</td><td>位置（楼层诊区）</td></tr>
+<tr><td>intro</td><td>VARCHAR(500)</td><td class="c">是</td><td>NULL</td><td>—</td><td>—</td><td>科室简介</td></tr>
+<tr><td>sort_no</td><td>INT</td><td class="c">否</td><td>0</td><td>—</td><td>—</td><td>排序号</td></tr>
+<tr><td>status</td><td>TINYINT</td><td class="c">否</td><td>1</td><td>—</td><td>—</td><td>1 启用 0 停用</td></tr>
+<tr><td>create_time</td><td>DATETIME</td><td class="c">否</td><td>CURRENT_TIMESTAMP</td><td>—</td><td>—</td><td>创建时间</td></tr>
+<tr><td>update_time</td><td>DATETIME</td><td class="c">否</td><td>CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP</td><td>—</td><td>—</td><td>更新时间（自动刷新）</td></tr>
+</table>
+<p class="noindent tbl-cap"><b>表 3-3　t_doctor　医生表</b><br/><span class="keys">主键：id（自增）｜ 唯一索引：uk_doctor_user(user_id) ｜ 普通索引：idx_doctor_dept(dept_id) ｜ 外键：fk_doctor_user(user_id)→t_user(id)、fk_doctor_dept(dept_id)→t_department(id)，均 RESTRICT</span></p>
+<table class="ft">
+<tr><th style="width:12%">字段名</th><th style="width:12%">类型(长度)</th><th style="width:5%">允许空</th><th style="width:18%">默认值</th><th style="width:15%">主/外键</th><th style="width:16%">索引</th><th>说明</th></tr>
+<tr><td>id</td><td>INT</td><td class="c">否</td><td>自增</td><td>主键</td><td>PRIMARY</td><td>医生主键</td></tr>
+<tr><td>user_id</td><td>INT</td><td class="c">否</td><td>—</td><td>FK→t_user.id</td><td>UK uk_doctor_user</td><td>对应登录账号（1:1）</td></tr>
+<tr><td>dept_id</td><td>INT</td><td class="c">否</td><td>—</td><td>FK→t_department.id</td><td>IDX idx_doctor_dept</td><td>所属科室</td></tr>
+<tr><td>name</td><td>VARCHAR(32)</td><td class="c">否</td><td>—</td><td>—</td><td>—</td><td>医生姓名</td></tr>
+<tr><td>title</td><td>VARCHAR(20)</td><td class="c">是</td><td>NULL</td><td>—</td><td>—</td><td>职称：主任／副主任／主治／住院医师</td></tr>
+<tr><td>specialty</td><td>VARCHAR(200)</td><td class="c">是</td><td>NULL</td><td>—</td><td>—</td><td>擅长方向</td></tr>
+<tr><td>intro</td><td>VARCHAR(500)</td><td class="c">是</td><td>NULL</td><td>—</td><td>—</td><td>医生简介</td></tr>
+<tr><td>avatar</td><td>VARCHAR(200)</td><td class="c">是</td><td>NULL</td><td>—</td><td>—</td><td>照片相对路径</td></tr>
+<tr><td>reg_fee</td><td>DECIMAL(8,2)</td><td class="c">否</td><td>10.00</td><td>—</td><td>—</td><td>挂号费（默认号源价格）</td></tr>
+<tr><td>status</td><td>TINYINT</td><td class="c">否</td><td>1</td><td>—</td><td>—</td><td>1 出诊中 0 停诊</td></tr>
+<tr><td>create_time</td><td>DATETIME</td><td class="c">否</td><td>CURRENT_TIMESTAMP</td><td>—</td><td>—</td><td>创建时间</td></tr>
+<tr><td>update_time</td><td>DATETIME</td><td class="c">否</td><td>CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP</td><td>—</td><td>—</td><td>更新时间（自动刷新）</td></tr>
+</table>
+<p class="noindent tbl-cap"><b>表 3-4　t_schedule　医生排班表</b><br/><span class="keys">主键：id（自增）｜ 唯一索引：uk_sched(doctor_id, work_date, period) ｜ 普通索引：idx_sched_date(work_date) ｜ 外键：fk_sched_doctor(doctor_id)→t_doctor(id)、fk_sched_dept(dept_id)→t_department(id)，均 RESTRICT</span></p>
+<table class="ft">
+<tr><th style="width:12%">字段名</th><th style="width:12%">类型(长度)</th><th style="width:5%">允许空</th><th style="width:18%">默认值</th><th style="width:15%">主/外键</th><th style="width:16%">索引</th><th>说明</th></tr>
+<tr><td>id</td><td>INT</td><td class="c">否</td><td>自增</td><td>主键</td><td>PRIMARY</td><td>排班主键</td></tr>
+<tr><td>doctor_id</td><td>INT</td><td class="c">否</td><td>—</td><td>FK→t_doctor.id</td><td>UK uk_sched 第1列</td><td>出诊医生</td></tr>
+<tr><td>dept_id</td><td>INT</td><td class="c">否</td><td>—</td><td>FK→t_department.id</td><td>FK 索引</td><td>出诊科室（冗余，便于按科室查询）</td></tr>
+<tr><td>work_date</td><td>DATE</td><td class="c">否</td><td>—</td><td>—</td><td>UK uk_sched 第2列；IDX idx_sched_date</td><td>出诊日期</td></tr>
+<tr><td>period</td><td>TINYINT</td><td class="c">否</td><td>—</td><td>—</td><td>UK uk_sched 第3列</td><td>时段：1 上午 2 下午</td></tr>
+<tr><td>max_num</td><td>INT</td><td class="c">否</td><td>20</td><td>—</td><td>—</td><td>号源总数</td></tr>
+<tr><td>fee</td><td>DECIMAL(8,2)</td><td class="c">否</td><td>10.00</td><td>—</td><td>—</td><td>本班次挂号费</td></tr>
+<tr><td>status</td><td>TINYINT</td><td class="c">否</td><td>1</td><td>—</td><td>—</td><td>1 正常出诊 0 停诊</td></tr>
+<tr><td>create_time</td><td>DATETIME</td><td class="c">否</td><td>CURRENT_TIMESTAMP</td><td>—</td><td>—</td><td>创建时间</td></tr>
+<tr><td>update_time</td><td>DATETIME</td><td class="c">否</td><td>CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP</td><td>—</td><td>—</td><td>更新时间（自动刷新）</td></tr>
+</table>
+<p class="noindent tbl-cap"><b>表 3-5　t_slot　号源表（并发控制核心）</b><br/><span class="keys">主键：id（自增）｜ 唯一索引：uk_slot(schedule_id, seq_no) ｜ 普通索引：idx_slot_query(doctor_id, work_date, period, status) ｜ 外键：fk_slot_sched(schedule_id)→t_schedule(id) CASCADE；fk_slot_doctor(doctor_id)→t_doctor(id)、fk_slot_dept(dept_id)→t_department(id)，RESTRICT</span></p>
+<table class="ft">
+<tr><th style="width:12%">字段名</th><th style="width:12%">类型(长度)</th><th style="width:5%">允许空</th><th style="width:18%">默认值</th><th style="width:15%">主/外键</th><th style="width:16%">索引</th><th>说明</th></tr>
+<tr><td>id</td><td>INT</td><td class="c">否</td><td>自增</td><td>主键</td><td>PRIMARY</td><td>号源主键</td></tr>
+<tr><td>schedule_id</td><td>INT</td><td class="c">否</td><td>—</td><td>FK→t_schedule.id（级联）</td><td>UK uk_slot 第1列</td><td>所属排班（排班删除时级联删号源）</td></tr>
+<tr><td>doctor_id</td><td>INT</td><td class="c">否</td><td>—</td><td>FK→t_doctor.id</td><td>IDX idx_slot_query 第1列</td><td>医生（冗余，减少 JOIN）</td></tr>
+<tr><td>dept_id</td><td>INT</td><td class="c">否</td><td>—</td><td>FK→t_department.id</td><td>FK 索引</td><td>科室（冗余）</td></tr>
+<tr><td>work_date</td><td>DATE</td><td class="c">否</td><td>—</td><td>—</td><td>IDX idx_slot_query 第2列</td><td>就诊日期（快照）</td></tr>
+<tr><td>period</td><td>TINYINT</td><td class="c">否</td><td>—</td><td>—</td><td>IDX idx_slot_query 第3列</td><td>时段：1 上午 2 下午</td></tr>
+<tr><td>seq_no</td><td>INT</td><td class="c">否</td><td>—</td><td>—</td><td>UK uk_slot 第2列</td><td>号序，从 1 开始</td></tr>
+<tr><td>fee</td><td>DECIMAL(8,2)</td><td class="c">否</td><td>—</td><td>—</td><td>—</td><td>挂号费快照</td></tr>
+<tr><td>status</td><td>TINYINT</td><td class="c">否</td><td>0</td><td>—</td><td>IDX idx_slot_query 第4列</td><td>0 可用 1 已预约 2 已就诊 3 停诊</td></tr>
+<tr><td>version</td><td>INT</td><td class="c">否</td><td>0</td><td>—</td><td>—</td><td>乐观锁版本号（CAS 扣号条件）</td></tr>
+<tr><td>create_time</td><td>DATETIME</td><td class="c">否</td><td>CURRENT_TIMESTAMP</td><td>—</td><td>—</td><td>创建时间</td></tr>
+<tr><td>update_time</td><td>DATETIME</td><td class="c">否</td><td>CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP</td><td>—</td><td>—</td><td>更新时间（自动刷新）</td></tr>
+</table>
+<p class="noindent tbl-cap"><b>表 3-6　t_patient　就诊人表</b><br/><span class="keys">主键：id（自增）｜ 普通索引：idx_patient_user(user_id) ｜ 外键：fk_patient_user(user_id)→t_user(id) RESTRICT</span></p>
+<table class="ft">
+<tr><th style="width:12%">字段名</th><th style="width:12%">类型(长度)</th><th style="width:5%">允许空</th><th style="width:18%">默认值</th><th style="width:15%">主/外键</th><th style="width:16%">索引</th><th>说明</th></tr>
+<tr><td>id</td><td>INT</td><td class="c">否</td><td>自增</td><td>主键</td><td>PRIMARY</td><td>就诊人主键</td></tr>
+<tr><td>user_id</td><td>INT</td><td class="c">否</td><td>—</td><td>FK→t_user.id</td><td>IDX idx_patient_user</td><td>所属账号（一个账号可绑定多位家人）</td></tr>
+<tr><td>name</td><td>VARCHAR(32)</td><td class="c">否</td><td>—</td><td>—</td><td>—</td><td>就诊人姓名</td></tr>
+<tr><td>id_card</td><td>VARCHAR(18)</td><td class="c">否</td><td>—</td><td>—</td><td>—</td><td>身份证号（实名核验）</td></tr>
+<tr><td>gender</td><td>TINYINT</td><td class="c">是</td><td>0</td><td>—</td><td>—</td><td>性别：0 未知 1 男 2 女</td></tr>
+<tr><td>birth</td><td>DATE</td><td class="c">是</td><td>NULL</td><td>—</td><td>—</td><td>出生日期</td></tr>
+<tr><td>phone</td><td>VARCHAR(11)</td><td class="c">是</td><td>NULL</td><td>—</td><td>—</td><td>联系电话</td></tr>
+<tr><td>relation</td><td>VARCHAR(10)</td><td class="c">是</td><td>'本人'</td><td>—</td><td>—</td><td>与账号关系：本人／父母／子女／家属</td></tr>
+<tr><td>create_time</td><td>DATETIME</td><td class="c">否</td><td>CURRENT_TIMESTAMP</td><td>—</td><td>—</td><td>创建时间</td></tr>
+<tr><td>update_time</td><td>DATETIME</td><td class="c">否</td><td>CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP</td><td>—</td><td>—</td><td>更新时间（自动刷新）</td></tr>
+</table>
+<p class="noindent tbl-cap"><b>表 3-7　t_appointment　预约挂号单表（业务主表）</b><br/><span class="keys">主键：id（自增）｜ 唯一索引：uk_appt_order(order_no)、uk_appt_slot(slot_id) ｜ 普通索引：idx_appt_user(user_id)、idx_appt_date(work_date, status) ｜ 外键 5 个：user_id→t_user、patient_id→t_patient、doctor_id→t_doctor、dept_id→t_department、slot_id→t_slot，均 RESTRICT</span></p>
+<table class="ft">
+<tr><th style="width:12%">字段名</th><th style="width:12%">类型(长度)</th><th style="width:5%">允许空</th><th style="width:18%">默认值</th><th style="width:15%">主/外键</th><th style="width:16%">索引</th><th>说明</th></tr>
+<tr><td>id</td><td>INT</td><td class="c">否</td><td>自增</td><td>主键</td><td>PRIMARY</td><td>预约单主键</td></tr>
+<tr><td>order_no</td><td>VARCHAR(32)</td><td class="c">否</td><td>—</td><td>—</td><td>UK uk_appt_order</td><td>预约流水号 GH+日期+序号</td></tr>
+<tr><td>user_id</td><td>INT</td><td class="c">否</td><td>—</td><td>FK→t_user.id</td><td>IDX idx_appt_user</td><td>下单账号</td></tr>
+<tr><td>patient_id</td><td>INT</td><td class="c">否</td><td>—</td><td>FK→t_patient.id</td><td>FK 索引</td><td>就诊人（与实际看病的人对应）</td></tr>
+<tr><td>doctor_id</td><td>INT</td><td class="c">否</td><td>—</td><td>FK→t_doctor.id</td><td>FK 索引</td><td>预约医生</td></tr>
+<tr><td>dept_id</td><td>INT</td><td class="c">否</td><td>—</td><td>FK→t_department.id</td><td>FK 索引</td><td>预约科室（快照）</td></tr>
+<tr><td>slot_id</td><td>INT</td><td class="c">否</td><td>—</td><td>FK→t_slot.id</td><td>UK uk_appt_slot</td><td>占用号源（一个号只能被一张单占用）</td></tr>
+<tr><td>work_date</td><td>DATE</td><td class="c">否</td><td>—</td><td>—</td><td>IDX idx_appt_date 第1列</td><td>就诊日期（快照）</td></tr>
+<tr><td>period</td><td>TINYINT</td><td class="c">否</td><td>—</td><td>—</td><td>IDX idx_appt_date 第2列（前缀外）</td><td>时段快照：1 上午 2 下午</td></tr>
+<tr><td>seq_no</td><td>INT</td><td class="c">否</td><td>—</td><td>—</td><td>—</td><td>号序快照</td></tr>
+<tr><td>fee</td><td>DECIMAL(8,2)</td><td class="c">否</td><td>—</td><td>—</td><td>—</td><td>挂号费快照</td></tr>
+<tr><td>status</td><td>VARCHAR(12)</td><td class="c">否</td><td>'BOOKED'</td><td>—</td><td>—</td><td>BOOKED / VISITED / FINISHED / CANCELLED / NO_SHOW</td></tr>
+<tr><td>create_time</td><td>DATETIME</td><td class="c">否</td><td>CURRENT_TIMESTAMP</td><td>—</td><td>—</td><td>下单时间</td></tr>
+<tr><td>visit_time</td><td>DATETIME</td><td class="c">是</td><td>NULL</td><td>—</td><td>—</td><td>接诊时间</td></tr>
+<tr><td>cancel_time</td><td>DATETIME</td><td class="c">是</td><td>NULL</td><td>—</td><td>—</td><td>取消时间</td></tr>
+<tr><td>update_time</td><td>DATETIME</td><td class="c">否</td><td>CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP</td><td>—</td><td>—</td><td>更新时间（自动刷新）</td></tr>
+</table>
+<p class="noindent tbl-cap"><b>表 3-8　t_medical_record　接诊记录表</b><br/><span class="keys">主键：id（自增）｜ 唯一索引：uk_record_appt(appointment_id) ｜ 外键：fk_record_appt(appointment_id)→t_appointment(id)、fk_record_patient(patient_id)→t_patient(id)、fk_record_doctor(doctor_id)→t_doctor(id)，均 RESTRICT</span></p>
+<table class="ft">
+<tr><th style="width:12%">字段名</th><th style="width:12%">类型(长度)</th><th style="width:5%">允许空</th><th style="width:18%">默认值</th><th style="width:15%">主/外键</th><th style="width:16%">索引</th><th>说明</th></tr>
+<tr><td>id</td><td>INT</td><td class="c">否</td><td>自增</td><td>主键</td><td>PRIMARY</td><td>病历主键</td></tr>
+<tr><td>appointment_id</td><td>INT</td><td class="c">否</td><td>—</td><td>FK→t_appointment.id</td><td>UK uk_record_appt</td><td>对应预约单（1:1）</td></tr>
+<tr><td>patient_id</td><td>INT</td><td class="c">否</td><td>—</td><td>FK→t_patient.id</td><td>FK 索引</td><td>就诊人</td></tr>
+<tr><td>doctor_id</td><td>INT</td><td class="c">否</td><td>—</td><td>FK→t_doctor.id</td><td>FK 索引</td><td>接诊医生</td></tr>
+<tr><td>chief</td><td>VARCHAR(500)</td><td class="c">是</td><td>NULL</td><td>—</td><td>—</td><td>主诉</td></tr>
+<tr><td>diagnosis</td><td>VARCHAR(500)</td><td class="c">是</td><td>NULL</td><td>—</td><td>—</td><td>诊断</td></tr>
+<tr><td>advice</td><td>VARCHAR(500)</td><td class="c">是</td><td>NULL</td><td>—</td><td>—</td><td>医嘱</td></tr>
+<tr><td>create_time</td><td>DATETIME</td><td class="c">否</td><td>CURRENT_TIMESTAMP</td><td>—</td><td>—</td><td>创建时间</td></tr>
+<tr><td>update_time</td><td>DATETIME</td><td class="c">否</td><td>CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP</td><td>—</td><td>—</td><td>更新时间（自动刷新）</td></tr>
+</table>
+<p class="noindent tbl-cap"><b>表 3-9　t_prescription　处方主表</b><br/><span class="keys">主键：id（自增）｜ 普通索引：idx_presc_record(record_id) ｜ 外键 4 个：record_id→t_medical_record(id)、appointment_id→t_appointment(id)、patient_id→t_patient(id)、doctor_id→t_doctor(id)，均 RESTRICT</span></p>
+<table class="ft">
+<tr><th style="width:12%">字段名</th><th style="width:12%">类型(长度)</th><th style="width:5%">允许空</th><th style="width:18%">默认值</th><th style="width:15%">主/外键</th><th style="width:16%">索引</th><th>说明</th></tr>
+<tr><td>id</td><td>INT</td><td class="c">否</td><td>自增</td><td>主键</td><td>PRIMARY</td><td>处方主键</td></tr>
+<tr><td>record_id</td><td>INT</td><td class="c">否</td><td>—</td><td>FK→t_medical_record.id</td><td>IDX idx_presc_record</td><td>对应病历</td></tr>
+<tr><td>appointment_id</td><td>INT</td><td class="c">否</td><td>—</td><td>FK→t_appointment.id</td><td>FK 索引</td><td>对应预约单</td></tr>
+<tr><td>patient_id</td><td>INT</td><td class="c">否</td><td>—</td><td>FK→t_patient.id</td><td>FK 索引</td><td>就诊人</td></tr>
+<tr><td>doctor_id</td><td>INT</td><td class="c">否</td><td>—</td><td>FK→t_doctor.id</td><td>FK 索引</td><td>开方医生</td></tr>
+<tr><td>total_amount</td><td>DECIMAL(10,2)</td><td class="c">否</td><td>0.00</td><td>—</td><td>—</td><td>处方药品总金额</td></tr>
+<tr><td>status</td><td>TINYINT</td><td class="c">否</td><td>0</td><td>—</td><td>—</td><td>0 未缴费 1 已缴费</td></tr>
+<tr><td>create_time</td><td>DATETIME</td><td class="c">否</td><td>CURRENT_TIMESTAMP</td><td>—</td><td>—</td><td>创建时间</td></tr>
+<tr><td>update_time</td><td>DATETIME</td><td class="c">否</td><td>CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP</td><td>—</td><td>—</td><td>更新时间（自动刷新）</td></tr>
+</table>
+<p class="noindent tbl-cap"><b>表 3-10　t_prescription_item　处方明细表</b><br/><span class="keys">主键：id（自增）｜ 普通索引：idx_item_presc(prescription_id) ｜ 外键：fk_item_presc(prescription_id)→t_prescription(id) ON DELETE CASCADE</span></p>
+<table class="ft">
+<tr><th style="width:12%">字段名</th><th style="width:12%">类型(长度)</th><th style="width:5%">允许空</th><th style="width:18%">默认值</th><th style="width:15%">主/外键</th><th style="width:16%">索引</th><th>说明</th></tr>
+<tr><td>id</td><td>INT</td><td class="c">否</td><td>自增</td><td>主键</td><td>PRIMARY</td><td>明细主键</td></tr>
+<tr><td>prescription_id</td><td>INT</td><td class="c">否</td><td>—</td><td>FK→t_prescription.id（级联）</td><td>IDX idx_item_presc</td><td>所属处方主表（主从明细）</td></tr>
+<tr><td>drug_name</td><td>VARCHAR(100)</td><td class="c">否</td><td>—</td><td>—</td><td>—</td><td>药品名称</td></tr>
+<tr><td>spec</td><td>VARCHAR(50)</td><td class="c">是</td><td>NULL</td><td>—</td><td>—</td><td>规格</td></tr>
+<tr><td>quantity</td><td>INT</td><td class="c">否</td><td>1</td><td>—</td><td>—</td><td>数量</td></tr>
+<tr><td>unit_price</td><td>DECIMAL(8,2)</td><td class="c">否</td><td>0.00</td><td>—</td><td>—</td><td>单价</td></tr>
+<tr><td>amount</td><td>DECIMAL(10,2)</td><td class="c">否</td><td>0.00</td><td>—</td><td>—</td><td>金额（数量 × 单价）</td></tr>
+<tr><td>usage_desc</td><td>VARCHAR(200)</td><td class="c">是</td><td>NULL</td><td>—</td><td>—</td><td>用法用量</td></tr>
+<tr><td>create_time</td><td>DATETIME</td><td class="c">否</td><td>CURRENT_TIMESTAMP</td><td>—</td><td>—</td><td>创建时间</td></tr>
+<tr><td>update_time</td><td>DATETIME</td><td class="c">否</td><td>CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP</td><td>—</td><td>—</td><td>更新时间（自动刷新）</td></tr>
+</table>
+<p class="noindent tbl-cap"><b>表 3-11　t_bill　收费单表</b><br/><span class="keys">主键：id（自增）｜ 唯一索引：uk_bill_no(bill_no) ｜ 普通索引：idx_bill_patient(patient_id)、idx_bill_status(pay_status) ｜ 外键：fk_bill_appt(appointment_id)→t_appointment(id)、fk_bill_patient(patient_id)→t_patient(id)，均 RESTRICT</span></p>
+<table class="ft">
+<tr><th style="width:12%">字段名</th><th style="width:12%">类型(长度)</th><th style="width:5%">允许空</th><th style="width:18%">默认值</th><th style="width:15%">主/外键</th><th style="width:16%">索引</th><th>说明</th></tr>
+<tr><td>id</td><td>INT</td><td class="c">否</td><td>自增</td><td>主键</td><td>PRIMARY</td><td>收费单主键</td></tr>
+<tr><td>bill_no</td><td>VARCHAR(32)</td><td class="c">否</td><td>—</td><td>—</td><td>UK uk_bill_no</td><td>收费单号 SF+日期+序号</td></tr>
+<tr><td>appointment_id</td><td>INT</td><td class="c">是</td><td>NULL</td><td>FK→t_appointment.id</td><td>FK 索引</td><td>关联预约单（允许空，预留其他收费）</td></tr>
+<tr><td>patient_id</td><td>INT</td><td class="c">否</td><td>—</td><td>FK→t_patient.id</td><td>IDX idx_bill_patient</td><td>就诊人</td></tr>
+<tr><td>type</td><td>VARCHAR(16)</td><td class="c">否</td><td>—</td><td>—</td><td>—</td><td>REG 挂号费 / PRESCRIPTION 处方费</td></tr>
+<tr><td>amount</td><td>DECIMAL(10,2)</td><td class="c">否</td><td>—</td><td>—</td><td>—</td><td>金额（服务端计算）</td></tr>
+<tr><td>pay_status</td><td>TINYINT</td><td class="c">否</td><td>0</td><td>—</td><td>IDX idx_bill_status</td><td>0 未缴 1 已缴 2 已退</td></tr>
+<tr><td>pay_way</td><td>VARCHAR(10)</td><td class="c">是</td><td>NULL</td><td>—</td><td>—</td><td>CASH / ALIPAY / WECHAT（患者自选）</td></tr>
+<tr><td>pay_time</td><td>DATETIME</td><td class="c">是</td><td>NULL</td><td>—</td><td>—</td><td>缴费时间</td></tr>
+<tr><td>invoice_no</td><td>VARCHAR(32)</td><td class="c">是</td><td>NULL</td><td>—</td><td>—</td><td>发票号</td></tr>
+<tr><td>create_time</td><td>DATETIME</td><td class="c">否</td><td>CURRENT_TIMESTAMP</td><td>—</td><td>—</td><td>创建时间</td></tr>
+<tr><td>update_time</td><td>DATETIME</td><td class="c">否</td><td>CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP</td><td>—</td><td>—</td><td>更新时间（自动刷新）</td></tr>
+</table>
+<p class="noindent tbl-cap"><b>表 3-12　t_login_log　登录日志表</b><br/><span class="keys">主键：id（自增）｜ 普通索引：idx_log_time(login_time) ｜ 外键：fk_log_user(user_id)→t_user(id) ON DELETE SET NULL</span></p>
+<table class="ft">
+<tr><th style="width:12%">字段名</th><th style="width:12%">类型(长度)</th><th style="width:5%">允许空</th><th style="width:18%">默认值</th><th style="width:15%">主/外键</th><th style="width:16%">索引</th><th>说明</th></tr>
+<tr><td>id</td><td>INT</td><td class="c">否</td><td>自增</td><td>主键</td><td>PRIMARY</td><td>日志主键</td></tr>
+<tr><td>user_id</td><td>INT</td><td class="c">是</td><td>NULL</td><td>FK→t_user.id</td><td>FK 索引</td><td>登录账号 id（登录失败可为空）</td></tr>
+<tr><td>username</td><td>VARCHAR(32)</td><td class="c">否</td><td>—</td><td>—</td><td>—</td><td>登录输入的账号</td></tr>
+<tr><td>ip</td><td>VARCHAR(50)</td><td class="c">是</td><td>NULL</td><td>—</td><td>—</td><td>客户端 IP</td></tr>
+<tr><td>result</td><td>VARCHAR(10)</td><td class="c">否</td><td>—</td><td>—</td><td>—</td><td>SUCCESS / FAIL</td></tr>
+<tr><td>login_time</td><td>DATETIME</td><td class="c">否</td><td>CURRENT_TIMESTAMP</td><td>—</td><td>IDX idx_log_time</td><td>登录时间</td></tr>
+<tr><td>create_time</td><td>DATETIME</td><td class="c">否</td><td>CURRENT_TIMESTAMP</td><td>—</td><td>—</td><td>创建时间</td></tr>
+<tr><td>update_time</td><td>DATETIME</td><td class="c">否</td><td>CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP</td><td>—</td><td>—</td><td>更新时间（自动刷新）</td></tr>
+</table>
+<h3>3.3.4 索引与外键设计说明</h3>
+<p><b>（1）唯一索引（9 个）：</b>除主键外，业务唯一性全部由数据库唯一索引兜底，应用层先查只是提示、不能替代约束。</p>
+<table><tr><th style="width:18%">索引名</th><th style="width:34%">表（列）</th><th>作用</th></tr>
+<tr><td>uk_user_username</td><td>t_user(username)</td><td>登录账号唯一，注册并发时防重复</td></tr>
+<tr><td>uk_dept_code</td><td>t_department(code)</td><td>科室编码唯一</td></tr>
+<tr><td>uk_doctor_user</td><td>t_doctor(user_id)</td><td>一个账号只能对应一个医生档案（1:1）</td></tr>
+<tr><td>uk_sched</td><td>t_schedule(doctor_id, work_date, period)</td><td>同一医生同一天同一时段只能排一次班，防止重复点「生成号源」出双份</td></tr>
+<tr><td>uk_slot</td><td>t_slot(schedule_id, seq_no)</td><td>同一排班下号序唯一，杜绝重复号源</td></tr>
+<tr><td>uk_appt_order</td><td>t_appointment(order_no)</td><td>预约流水号唯一</td></tr>
+<tr><td>uk_appt_slot</td><td>t_appointment(slot_id)</td><td>一个号源只能被一张预约单占用（并发控制最后一道闸）</td></tr>
+<tr><td>uk_record_appt</td><td>t_medical_record(appointment_id)</td><td>一个预约单只能有一条接诊记录（1:1）</td></tr>
+<tr><td>uk_bill_no</td><td>t_bill(bill_no)</td><td>收费单号唯一</td></tr>
+</table>
+<p><b>（2）普通索引（13 个）：</b>覆盖各表高频查询条件；外键列未手工建索引的，InnoDB 自动创建外键索引（如 t_schedule.dept_id、t_appointment.patient_id / doctor_id / dept_id、t_medical_record.patient_id / doctor_id、t_prescription.appointment_id / patient_id / doctor_id、t_bill.appointment_id、t_slot.dept_id、t_login_log.user_id）。</p>
+<table><tr><th style="width:18%">索引名</th><th style="width:34%">表（列）</th><th>使用场景</th></tr>
+<tr><td>idx_user_role</td><td>t_user(role)</td><td>按角色筛选账号</td></tr>
+<tr><td>idx_dept_parent</td><td>t_department(parent_id)</td><td>按父科室查子科室，构造科室树</td></tr>
+<tr><td>idx_doctor_dept</td><td>t_doctor(dept_id)</td><td>查科室下医生（同时作为 fk_doctor_dept 外键索引）</td></tr>
+<tr><td>idx_sched_date</td><td>t_schedule(work_date)</td><td>按日期查排班</td></tr>
+<tr><td>idx_slot_query</td><td>t_slot(doctor_id, work_date, period, status)</td><td>患者端查某医生某天某半天可用号（联合索引覆盖余号查询）</td></tr>
+<tr><td>idx_patient_user</td><td>t_patient(user_id)</td><td>查某账号下的全部就诊人（同时作为 fk_patient_user 外键索引）</td></tr>
+<tr><td>idx_appt_user</td><td>t_appointment(user_id)</td><td>「我的预约」按账号分页查询（同时作为 fk_appt_user 外键索引）</td></tr>
+<tr><td>idx_appt_date</td><td>t_appointment(work_date, status)</td><td>医生工作台按日期+状态查候诊列表、爽约批量处理</td></tr>
+<tr><td>idx_presc_record</td><td>t_prescription(record_id)</td><td>按病历查处方（同时作为 fk_presc_record 外键索引）</td></tr>
+<tr><td>idx_item_presc</td><td>t_prescription_item(prescription_id)</td><td>查处方明细（同时作为 fk_item_presc 外键索引）</td></tr>
+<tr><td>idx_bill_patient</td><td>t_bill(patient_id)</td><td>查某就诊人账单（同时作为 fk_bill_patient 外键索引）</td></tr>
+<tr><td>idx_bill_status</td><td>t_bill(pay_status)</td><td>后台收费管理按缴费状态筛选</td></tr>
+<tr><td>idx_log_time</td><td>t_login_log(login_time)</td><td>按时间倒序查登录日志</td></tr>
+</table>
+<p><b>（3）外键约束（24 个）：</b>删除策略按业务语义选择——主从明细（号源→排班、处方明细→处方）用 CASCADE；登录日志用 SET NULL 保留审计记录；其余一律 RESTRICT（存在引用则拒绝删除，删除科室／医生／排班前 Service 层先做引用检查并给出友好提示）。</p>
+<table><tr><th style="width:5%">#</th><th style="width:17%">外键名</th><th style="width:22%">子表.列</th><th style="width:18%">父表.列</th><th style="width:11%">ON DELETE</th><th>说明</th></tr>
+<tr><td class="c">1</td><td>fk_doctor_user</td><td>t_doctor.user_id</td><td>t_user.id</td><td class="c">RESTRICT</td><td>医生档案对应登录账号（1:1）</td></tr>
+<tr><td class="c">2</td><td>fk_doctor_dept</td><td>t_doctor.dept_id</td><td>t_department.id</td><td class="c">RESTRICT</td><td>医生归属科室</td></tr>
+<tr><td class="c">3</td><td>fk_sched_doctor</td><td>t_schedule.doctor_id</td><td>t_doctor.id</td><td class="c">RESTRICT</td><td>排班属于医生</td></tr>
+<tr><td class="c">4</td><td>fk_sched_dept</td><td>t_schedule.dept_id</td><td>t_department.id</td><td class="c">RESTRICT</td><td>排班归属科室</td></tr>
+<tr><td class="c">5</td><td>fk_slot_sched</td><td>t_slot.schedule_id</td><td>t_schedule.id</td><td class="c">CASCADE</td><td>号源从属排班（删排班级联删号源）</td></tr>
+<tr><td class="c">6</td><td>fk_slot_doctor</td><td>t_slot.doctor_id</td><td>t_doctor.id</td><td class="c">RESTRICT</td><td>号源冗余医生</td></tr>
+<tr><td class="c">7</td><td>fk_slot_dept</td><td>t_slot.dept_id</td><td>t_department.id</td><td class="c">RESTRICT</td><td>号源冗余科室</td></tr>
+<tr><td class="c">8</td><td>fk_patient_user</td><td>t_patient.user_id</td><td>t_user.id</td><td class="c">RESTRICT</td><td>就诊人属于账号</td></tr>
+<tr><td class="c">9</td><td>fk_appt_user</td><td>t_appointment.user_id</td><td>t_user.id</td><td class="c">RESTRICT</td><td>预约单下单账号</td></tr>
+<tr><td class="c">10</td><td>fk_appt_patient</td><td>t_appointment.patient_id</td><td>t_patient.id</td><td class="c">RESTRICT</td><td>预约单对应就诊人</td></tr>
+<tr><td class="c">11</td><td>fk_appt_doctor</td><td>t_appointment.doctor_id</td><td>t_doctor.id</td><td class="c">RESTRICT</td><td>预约单对应医生</td></tr>
+<tr><td class="c">12</td><td>fk_appt_dept</td><td>t_appointment.dept_id</td><td>t_department.id</td><td class="c">RESTRICT</td><td>预约单对应科室</td></tr>
+<tr><td class="c">13</td><td>fk_appt_slot</td><td>t_appointment.slot_id</td><td>t_slot.id</td><td class="c">RESTRICT</td><td>预约单占用号源（uk_appt_slot 唯一）</td></tr>
+<tr><td class="c">14</td><td>fk_record_appt</td><td>t_medical_record.appointment_id</td><td>t_appointment.id</td><td class="c">RESTRICT</td><td>病历对应预约单（1:1）</td></tr>
+<tr><td class="c">15</td><td>fk_record_patient</td><td>t_medical_record.patient_id</td><td>t_patient.id</td><td class="c">RESTRICT</td><td>病历对应就诊人</td></tr>
+<tr><td class="c">16</td><td>fk_record_doctor</td><td>t_medical_record.doctor_id</td><td>t_doctor.id</td><td class="c">RESTRICT</td><td>病历对应接诊医生</td></tr>
+<tr><td class="c">17</td><td>fk_presc_record</td><td>t_prescription.record_id</td><td>t_medical_record.id</td><td class="c">RESTRICT</td><td>处方对应病历</td></tr>
+<tr><td class="c">18</td><td>fk_presc_appt</td><td>t_prescription.appointment_id</td><td>t_appointment.id</td><td class="c">RESTRICT</td><td>处方对应预约单</td></tr>
+<tr><td class="c">19</td><td>fk_presc_patient</td><td>t_prescription.patient_id</td><td>t_patient.id</td><td class="c">RESTRICT</td><td>处方对应就诊人</td></tr>
+<tr><td class="c">20</td><td>fk_presc_doctor</td><td>t_prescription.doctor_id</td><td>t_doctor.id</td><td class="c">RESTRICT</td><td>处方对应开方医生</td></tr>
+<tr><td class="c">21</td><td>fk_item_presc</td><td>t_prescription_item.prescription_id</td><td>t_prescription.id</td><td class="c">CASCADE</td><td>处方明细从属处方（主从表）</td></tr>
+<tr><td class="c">22</td><td>fk_bill_appt</td><td>t_bill.appointment_id</td><td>t_appointment.id</td><td class="c">RESTRICT</td><td>收费单关联预约单</td></tr>
+<tr><td class="c">23</td><td>fk_bill_patient</td><td>t_bill.patient_id</td><td>t_patient.id</td><td class="c">RESTRICT</td><td>收费单对应就诊人</td></tr>
+<tr><td class="c">24</td><td>fk_log_user</td><td>t_login_log.user_id</td><td>t_user.id</td><td class="c">SET NULL</td><td>登录日志关联账号（删账号保留日志）</td></tr>
+</table>
+<p><b>（4）答辩常问：4 个关键索引为什么必须有。</b>uk_slot 防止同一班次生成重复号序；uk_sched 防止同一医生同一天同一时段被排两次班（否则点两次「新增排班」就出双份号源）；uk_appt_slot 是并发控制的最后一道闸——即使应用层判断全部失效，数据库也不会让一个号被两张单占用；idx_slot_query(doctor_id, work_date, period, status) 让患者端「查某医生某天某半天的可用号」走索引而不是全表扫。</p>
+
+<h2>3.4 类图</h2>
+<div class="fig"><img src="figs/fig3-3_class.png" width="660"/></div>
+<p class="cap">图 3.3　核心类图（实体层，省略 getter/setter）</p>
+
+<h2>3.5 时序图</h2>
+<p class="noindent"><b>（1）预约挂号（含乐观锁扣号）</b></p>
+<div class="fig"><img src="figs/fig3-4_seq_book.png" width="660"/></div>
+<p class="cap">图 3.4　预约挂号时序图</p>
+<p>关键点：占号与写单必须在同一事务内。若先写单再占号，占号失败时数据库里已经多了一条指向被占号的脏单；若先占号再写单，写单失败（例如唯一索引冲突）时必须回滚占号，否则号被「锁死」却无人使用。这两点都靠 Service 层的同一个 Connection 与 rollback 保证。</p>
+
+<p class="noindent"><b>（2）接诊与开处方</b></p>
+<div class="fig"><img src="figs/fig3-5_seq_visit.png" width="660"/></div>
+<p class="cap">图 3.5　接诊与开处方时序图</p>
+<p>关键点：接诊要同时改预约单与号源两张表的状态；保存处方要同时改病历、处方主表、处方明细、收费单四张表。任何一步失败都必须整体回滚，否则会出现「处方有主表没明细」「病历写了但账单没生成」这类对不上账的数据。</p>
+
+<h2>3.6 关键设计决策</h2>
+
+<h3>3.6.1 号源为什么不超卖</h3>
+<table>
+<tr><th style="width:14%">层次</th><th style="width:30%">手段</th><th>作用</th></tr>
+<tr><td class="c">第一道</td><td>应用层先查 status = 0</td><td>挡掉绝大多数前端重复点击，给出友好提示，避免无谓的事务开销</td></tr>
+<tr><td class="c">第二道</td><td class="code">UPDATE t_slot SET status=1, version=version+1 WHERE id=? AND status=0 AND version=?</td><td>数据库在行锁内完成「判断 + 修改」，两条线程只有一条拿到影响行数 1</td></tr>
+<tr><td class="c">第三道</td><td>唯一索引 uk_appt_slot(slot_id)</td><td>任何漏网的重复插入都会被数据库拒绝，事务回滚</td></tr>
+</table>
+<p>选择 CAS 而不是 <span class="code">SELECT ... FOR UPDATE</span>：挂号是短事务、高冲突场景，悲观锁要把行锁持有到事务结束，并发一高就排队；CAS 只在写的那一瞬间加锁，失败方立刻得到反馈，代价仅是一次重试。这与「库存扣减」的经典解法一致。</p>
+
+<h3>3.6.2 状态机与前置条件</h3>
+<table>
+<tr><th style="width:18%">当前状态</th><th style="width:18%">操作</th><th style="width:18%">目标状态</th><th>条件与实现</th></tr>
+<tr><td>BOOKED 已预约</td><td>医生接诊</td><td>VISITED 已就诊</td><td>WHERE id=? AND status='BOOKED'，同时号源置 2</td></tr>
+<tr><td>BOOKED 已预约</td><td>患者取消</td><td>CANCELLED 已取消</td><td>就诊日期须在今天之后；号源退回 0，账单置退</td></tr>
+<tr><td>BOOKED 已预约</td><td>过期未到</td><td>NO_SHOW 爽约</td><td>定时任务每日执行：work_date &lt; 今天</td></tr>
+<tr><td>VISITED 已就诊</td><td>完成就诊</td><td>FINISHED 已完成</td><td>WHERE id=? AND status='VISITED'</td></tr>
+</table>
+
+<h3>3.6.3 事务边界</h3>
+<p>事务只在 Service 层开启，DAO 接收外部传入的 Connection，绝不自己 commit。四个需要事务的方法：<span class="code">RegisterService.book</span>（占号+写单+写账单）、<span class="code">RegisterService.cancel</span>（改单+退号+退款）、<span class="code">ClinicService.visit</span>（改单+改号+建病历）、<span class="code">ClinicService.saveRecord</span>（病历+处方主从表+账单）。</p>
+
+<h2>3.7 界面原型</h2>
+<div class="fig"><img src="figs/fig3-6_proto_login.png" width="470"/></div>
+<p class="cap">图 3.6　登录页原型（账号 / 密码 / 验证码 + 注册入口）</p>
+
+<div class="fig"><img src="figs/fig3-7_proto_depts.png" width="500"/></div>
+<p class="cap">图 3.7　患者端科室选择原型（卡片式，一级科室下挂二级科室快捷入口）</p>
+
+<div class="fig"><img src="figs/fig3-8_proto_schedule.png" width="500"/></div>
+<p class="cap">图 3.8　排班与余号选择原型（按日期 + 上午／下午分卡片，余号为 0 时置灰）</p>
+
+<div class="fig"><img src="figs/fig3-9_proto_stat.png" width="500"/></div>
+<p class="cap">图 3.9　后台统计看板原型（5 个指标卡 + 三张 ECharts 图表）</p>
+
+<h1>第 4 章　测试用例及测试报告</h1>
+
+<h2>4.1 测试环境</h2>
+<table>
+<tr><th style="width:20%">项目</th><th>配置</th></tr>
+<tr><td>操作系统</td><td>Windows 11 专业版</td></tr>
+<tr><td>运行环境</td><td>JDK 17.0.3 / Apache Tomcat 10.1.24 / MySQL 8.0.32</td></tr>
+<tr><td>浏览器</td><td>Chrome 131、Edge 131</td></tr>
+<tr><td>测试数据</td><td>初始脚本生成的 4 位医生、8 个科室、7 天 × 2 班次 × 4 医生 = 56 条排班、840 个号源</td></tr>
+<tr><td>测试工具</td><td>JUnit 5.10（单元测试）、手工用例 + Navicat 核对数据（集成测试）</td></tr>
+</table>
+
+<h2>4.2 单元测试（20 条）</h2>
+<table>
+<tr><th style="width:9%">编号</th><th style="width:20%">被测方法</th><th style="width:30%">输入</th><th style="width:24%">预期结果</th><th>结论</th></tr>
+<tr><td class="c">U-01</td><td>MD5Util.encrypt</td><td>("123456","admin")</td><td>返回 32 位十六进制</td><td class="c">通过</td></tr>
+<tr><td class="c">U-02</td><td>MD5Util.encrypt</td><td>同密码不同用户名</td><td>两个密文不相等</td><td class="c">通过</td></tr>
+<tr><td class="c">U-03</td><td>MD5Util.encrypt</td><td>("123456","admin")</td><td>等于 562a1b55…（与建库脚本一致）</td><td class="c">通过</td></tr>
+<tr><td class="c">U-04</td><td>MD5Util.matches</td><td>正确密码 / 错误密码 / 错误盐</td><td>true / false / false</td><td class="c">通过</td></tr>
+<tr><td class="c">U-05</td><td>CsvUtil.joinRow</td><td>三个普通字段</td><td>逗号分隔且以 \r\n 结尾</td><td class="c">通过</td></tr>
+<tr><td class="c">U-06</td><td>CsvUtil.escape</td><td>含逗号 / 含双引号 / null</td><td>加引号包裹、内部引号翻倍、null 返回空串</td><td class="c">通过</td></tr>
+<tr><td class="c">U-07</td><td>CsvUtil.escape</td><td>含换行</td><td>被双引号包裹</td><td class="c">通过</td></tr>
+<tr><td class="c">U-08</td><td>JsonUtil.toJson</td><td>Map(axis,value)</td><td>{"axis":["12-08","12-09"],"value":[3,5]}</td><td class="c">通过</td></tr>
+<tr><td class="c">U-09</td><td>JsonUtil.quote</td><td>含双引号 / 反斜杠 / null</td><td>正确转义，null 输出 null</td><td class="c">通过</td></tr>
+<tr><td class="c">U-10</td><td>Page.getTotalPages</td><td>total = 0 / 1 / 21，size = 10</td><td>0 / 1 / 3</td><td class="c">通过</td></tr>
+<tr><td class="c">U-11</td><td>Page.getOffset</td><td>pageNo = 3，size = 10</td><td>20</td><td class="c">通过</td></tr>
+<tr><td class="c">U-12</td><td>Page 构造与 setter</td><td>pageNo = -5，size = 0</td><td>兜底为 1 与 10，不产生负 LIMIT</td><td class="c">通过</td></tr>
+<tr><td class="c">U-13</td><td>UserService.register</td><td>账号 "123abc"、"ab"</td><td>抛 BizException（账号格式不符）</td><td class="c">通过</td></tr>
+<tr><td class="c">U-14</td><td>UserService.register</td><td>密码 5 位 / 21 位</td><td>抛 BizException（长度不符）</td><td class="c">通过</td></tr>
+<tr><td class="c">U-15</td><td>UserService.register</td><td>密码与确认密码不一致</td><td>抛 BizException「两次输入的密码不一致」</td><td class="c">通过</td></tr>
+<tr><td class="c">U-16</td><td>UserService.register</td><td>手机号 "12345"、身份证 "1234567890"</td><td>抛 BizException（格式不符）</td><td class="c">通过</td></tr>
+<tr><td class="c">U-17</td><td>UserService.register</td><td>姓名为空</td><td>抛 BizException（姓名不能为空）</td><td class="c">通过</td></tr>
+<tr><td class="c">U-18</td><td>BillService.payByPatient</td><td>支付方式为 null / 空串</td><td>抛 BizException「请选择支付方式」</td><td class="c">通过</td></tr>
+<tr><td class="c">U-19</td><td>BillService.payByPatient</td><td>支付方式 BITCOIN / alipay / UNIONPAY</td><td>抛 BizException（只认 ALIPAY / WECHAT / CASH，区分大小写）</td><td class="c">通过</td></tr>
+<tr><td class="c">U-20</td><td>Bill.getPayWayText</td><td>未支付 / ALIPAY / WECHAT / CASH</td><td>返回 - / 支付宝 / 微信 / 现金</td><td class="c">通过</td></tr>
+</table>
+
+<h2>4.3 集成测试（10 条）</h2>
+<table>
+<tr><th style="width:9%">编号</th><th style="width:26%">测试场景</th><th style="width:26%">操作步骤</th><th style="width:24%">预期结果</th><th>结论</th></tr>
+<tr><td class="c">IT-01</td><td>未登录访问内页</td><td>清空 Cookie 后直接访问 /admin/dept/list</td><td>跳转登录页，登录后回到原地址</td><td class="c">通过</td></tr>
+<tr><td class="c">IT-02</td><td>角色越权</td><td>用 patient1 访问 /admin/stat/index</td><td>返回 403 页，提示无权访问</td><td class="c">通过</td></tr>
+<tr><td class="c">IT-03</td><td>验证码错误</td><td>输入错误验证码登录</td><td>提示「验证码不正确」，日志记 FAIL</td><td class="c">通过</td></tr>
+<tr><td class="c">IT-04</td><td>挂号主链路</td><td>patient1 选 呼吸内科/赵一/今天上午/3 号/张三，提交</td><td>生成预约单（BOOKED）、号源置 1、生成未缴挂号费账单</td><td class="c">通过</td></tr>
+<tr><td class="c">IT-05</td><td>并发抢同一号源</td><td>两个浏览器同时提交同一 slotId</td><td>只有一个成功；另一个提示「手慢了」；库中该号仅 1 张单</td><td class="c">通过</td></tr>
+<tr><td class="c">IT-06</td><td>同日同时段重复挂号</td><td>同一就诊人对同一时段再挂一个号</td><td>提示已有预约，需先取消</td><td class="c">通过</td></tr>
+<tr><td class="c">IT-07</td><td>取消预约退号</td><td>取消明天的预约</td><td>单状态 CANCELLED、号源回 0、账单置退</td><td class="c">通过</td></tr>
+<tr><td class="c">IT-08</td><td>当天不可取消</td><td>取消今天的预约</td><td>提示当天或已过期不能取消</td><td class="c">通过</td></tr>
+<tr><td class="c">IT-09</td><td>接诊与开处方</td><td>zhaoyi 接诊其号源，填病历并加 2 行药品保存</td><td>单状态 VISITED、号源置 2、处方总额 = 数量×单价、生成处方费账单</td><td class="c">通过</td></tr>
+<tr><td class="c">IT-10</td><td>收费与统计</td><td>admin 收取未缴挂号费，打开统计看板并导出 CSV</td><td>账单已缴并有发票号；图表有数据；CSV 用 Excel 打开中文正常</td><td class="c">通过</td></tr>
+</table>
+
+<h2>4.4 缺陷记录</h2>
+<table>
+<tr><th style="width:9%">编号</th><th style="width:26%">现象</th><th style="width:22%">根本原因</th><th style="width:26%">修复方式</th><th>状态</th></tr>
+<tr><td class="c">B-01</td><td>并发点两次「确认挂号」出现两张单</td><td>只做了「先查后改」，两条请求都读到 status=0</td><td>改为 CAS 条件更新，并补 uk_appt_slot 唯一索引</td><td class="c">已修复</td></tr>
+<tr><td class="c">B-02</td><td>取消预约后号源仍是「已预约」</td><td>退号语句写在事务外，异常时未回滚</td><td>把改单、退号、退款三步并入同一事务</td><td class="c">已修复</td></tr>
+<tr><td class="c">B-03</td><td>排班列表页加载慢（约 3s）</td><td>在循环里逐条查号源数量（N+1 查询）</td><td>改为相关子查询 + GROUP BY 聚合，一次查完</td><td class="c">已修复</td></tr>
+<tr><td class="c">B-04</td><td>导出的 CSV 用 Excel 打开中文乱码</td><td>未写 UTF-8 BOM</td><td>输出前先写 EF BB BF 三字节</td><td class="c">已修复</td></tr>
+<tr><td class="c">B-05</td><td>上传头像后列表仍是旧图</td><td>保存路径写库但页面取的是旧对象</td><td>保存时回填 avatar 并重新查询列表</td><td class="c">已修复</td></tr>
+</table>
+
+<h2>4.5 测试结论</h2>
+<p>30 条用例（20 单元 + 10 集成）全部通过。核心风险点「号源超卖」在两道应用层保障 + 一道数据库约束下未复现；五个已知缺陷均已定位根因并修复。遗留问题：① ECharts 依赖 CDN，离线机房需替换为本地文件；② 未做压力测试，仅验证了两人级并发；③ 爽约标记由守护线程每日执行，未做分布式锁，多实例部署时会重复执行（单机部署无影响）。</p>
+
+<h1>第 5 章　系统安装及操作手册</h1>
+
+<h2>5.1 环境准备</h2>
+<table>
+<tr><th style="width:8%">步骤</th><th style="width:26%">操作</th><th>校验方式</th></tr>
+<tr><td class="c">1</td><td>安装 JDK 17，配置 JAVA_HOME</td><td>命令行执行 <span class="code">java -version</span> 显示 17.x</td></tr>
+<tr><td class="c">2</td><td>解压 Tomcat 10.1 到无中文无空格路径</td><td>启动 bin\startup.bat，访问 localhost:8080 见 Tomcat 首页</td></tr>
+<tr><td class="c">3</td><td>安装 MySQL 8.0，记住 root 密码</td><td>Navicat 能连上本机 3306</td></tr>
+<tr><td class="c">4</td><td>IDEA 打开工程，等待 Maven 下载依赖</td><td>External Libraries 中出现 jakarta.servlet-api、HikariCP</td></tr>
+</table>
+
+<h2>5.2 部署步骤</h2>
+<table>
+<tr><th style="width:8%">步骤</th><th style="width:30%">操作</th><th>说明</th></tr>
+<tr><td class="c">1</td><td>执行 sql\hospital_registration.sql</td><td>建库建表 + 初始数据 + 自动生成 7 天号源；末尾会输出号源与排班条数</td></tr>
+<tr><td class="c">2</td><td>修改 src/main/resources/db.properties</td><td>只需改 jdbc.username / jdbc.password</td></tr>
+<tr><td class="c">3</td><td>Run → Edit Configurations → Tomcat Server → Local</td><td>Application server 选 Tomcat 10.1</td></tr>
+<tr><td class="c">4</td><td>Deployment → + → Artifact → war exploded</td><td>Application context 填 /hospital-registration</td></tr>
+<tr><td class="c">5</td><td>VM options 增加 -Dfile.encoding=UTF-8</td><td>防止控制台与页面中文乱码</td></tr>
+<tr><td class="c">6</td><td>启动并访问 http://localhost:8080/hospital-registration/</td><td>见登录页即部署成功</td></tr>
+</table>
+<p class="noindent">【截图 5.1】Tomcat 配置界面　【截图 5.2】Deployment 配置界面　【截图 5.3】启动日志中「连接池初始化成功」与「系统启动完成」两行</p>
+
+<h2>5.3 操作说明（患者端）</h2>
+<p class="noindent">① 打开首页 → 输入 patient1 / 123456 / 验证码 → 登录，进入科室列表。</p>
+<p class="noindent">【截图 5.4】登录页　【截图 5.5】科室卡片列表</p>
+<p class="noindent">② 点「内科 → 呼吸内科」→ 选择「赵一 主任医师」→ 看到未来 7 天排班与余号。</p>
+<p class="noindent">【截图 5.6】医生列表　【截图 5.7】排班与余号</p>
+<p class="noindent">③ 点「去预约」→ 选号序（默认 1 号）→ 选就诊人「张三」→ 确认挂号 → 跳转我的预约并提示单号。</p>
+<p class="noindent">【截图 5.8】确认挂号页　【截图 5.9】我的预约（含成功提示）</p>
+<p class="noindent">④ 点「就诊人管理」可新增家属档案；身份证按前 6 后 4 脱敏显示。</p>
+<p class="noindent">【截图 5.10】就诊人管理</p>
+
+<h2>5.4 操作说明（医生端）</h2>
+<p class="noindent">① 用 zhaoyi / 123456 登录 → 进入候诊列表，按号序显示待诊患者。</p>
+<p class="noindent">【截图 5.11】医生工作台</p>
+<p class="noindent">② 点「接诊」→ 状态变为「已就诊」→ 填写主诉、诊断、医嘱，添加处方药品行，保存。</p>
+<p class="noindent">【截图 5.12】接诊与处方页（含金额合计）</p>
+
+<h2>5.5 操作说明（后台管理）</h2>
+<p class="noindent">① admin / 123456 登录 → 默认进入统计看板，可看到 5 个指标卡与三张图表。</p>
+<p class="noindent">【截图 5.13】统计看板</p>
+<p class="noindent">② 「排班与号源」新增排班：选医生 + 日期 + 上午/下午 + 号源数 → 保存后立即生成号源；点「号源明细」可看每个号的状态与版本号。</p>
+<p class="noindent">【截图 5.14】排班列表　【截图 5.15】号源明细</p>
+<p class="noindent">③ 「收费管理」为只读列表：可按缴费状态筛选，查看患者端自助缴费选择的支付方式、缴费时间与发票号，界面不再提供收费按钮。</p>
+<p class="noindent">【截图 5.16】收费列表（只读，显示支付方式与发票号）</p>
+<p class="noindent">④ 「医生管理」点「新增医生」→ 上传头像（jpg/png ≤2MB）→ 保存后列表即时显示头像。</p>
+<p class="noindent">【截图 5.17】医生编辑页（含头像）</p>
+
+<h2>5.6 常见问题</h2>
+<table>
+<tr><th style="width:34%">现象</th><th>原因与处理</th></tr>
+<tr><td>启动报 ClassNotFoundException: jakarta.servlet.*</td><td>Tomcat 版本是 9.x，换 10.1；Tomcat 9 无法部署 jakarta 工程</td></tr>
+<tr><td>JSP 报找不到 jakarta.tags.core</td><td>缺 JSTL 3.0 实现，确认 WEB-INF/lib 中有 jakarta.servlet.jsp.jstl-3.0.1.jar</td></tr>
+<tr><td>页面中文乱码</td><td>server.xml 的 Connector 加 URIEncoding="UTF-8"；IDEA VM options 加 -Dfile.encoding=UTF-8</td></tr>
+<tr><td>统计看板空白</td><td>机房无外网，ECharts CDN 未加载；把 echarts.min.js 放到 static/js/ 并改 script 路径</td></tr>
+<tr><td>挂号提示「手慢了，这个号刚被别人约走」</td><td>正常业务提示：并发时该号已被占用，返回重新选号即可</td></tr>
+</table>
+
+<h1>结束语</h1>
+<p>四周实训结束时回看，这个系统的代码量并不大——52 个类、24 个页面，但它把本学期散落的知识点第一次真正串成了一条链。最开始我们以为难点在页面，做起来才发现页面是最省事的部分；真正花时间的是「号」这个字：一个号源被两个人同时点的时候会发生什么，取消和接诊同时发生时以谁为准，号占了但单没写成怎么办。这些问题在课本的单个章节里都不会出现，只有把注册、登录、分页、事务、过滤器、监听器全部接上之后，它们才会浮出来。</p>
+<p>最大的收获是理解了<b>数据库不只是存数据的地方，它还是最后一道正确性防线</b>。最初我们的挂号是「先查 status=0，再 update」，测试时两个人同时点就出了两张单。改成带条件的 UPDATE 之后，我特意去查了「乐观锁」这个词，才明白所谓乐观锁并不是加锁，而是「先假设没人抢，写的时候再验一次版本」，冲突就失败重来。后来又在预约单表上加了 slot_id 的唯一索引，答辩时老师问「如果应用层判断漏了怎么办」，这个索引就是答案。那一刻我才懂为什么建表时要写唯一索引，而不只是写在作业里。</p>
+<p>第二个收获是关于分层。刚开始为了图快，Servlet 里直接写 SQL、JSP 里写 if 判断，代码到第三天就乱得改不动了。后来按 controller / service / dao 重排，把事务统一收在 Service，把 SQL 收进 DAO，页面只留 EL 和 JSTL，改一个查询只需要动一个地方。这个过程让我理解了「分层不是为了好看，是为了改得动」。</p>
+<p>不足也很清楚。一是并发只验证到两个人，没有做压测，也没有实测过大量连接下 HikariCP 的表现；二是爽约标记用的是单机守护线程，多实例部署会重复执行，正确做法应该是加分布式锁或用数据库唯一约束去重；三是权限只做到了 URL 前缀级别，没有做数据级权限（例如医生只能看自己的患者，这一条目前靠 Service 里比对 doctorId 实现，比较脆弱）；四是页面交互偏朴素，缺少骨架屏、表单即时校验等体验细节。这些都已经写进文档的「后续工作」，而不是假装做完了。</p>
+<p>最后谢谢严丹老师在开题与中期检查时指出的两个问题：一是用例图只有框没有参与者，二是文档里写的功能和系统对不上。前者让我们重新梳理了三个角色各自能做什么，后者逼着我们删掉了三个根本没做完的模块。这份文档里能写出来的每一条功能，系统里都点得开——这是我们这次实训最想守住的一条底线。</p>
+
+</body>
+</html>

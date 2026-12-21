@@ -1,0 +1,8 @@
+<%--
+    公共声明：编码、JSTL 标签库、上下文路径
+    JSTL 3.0（Jakarta 版）的 uri 是 jakarta.tags.core，不是老的 http://java.sun.com/jsp/jstl/core
+--%>
+<%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
+<c:set var="ctx" value="${pageContext.request.contextPath}"/>
