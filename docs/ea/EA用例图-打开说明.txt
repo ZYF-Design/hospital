@@ -1,0 +1,68 @@
+医院门诊预约挂号系统 —— EA 用例图、时序图与类图工程 打开说明
+================================================================
+
+工程文件：D:\java实训文件夹\16-医院门诊预约挂号系统-用例图-EA工程.eap
+生成工具：Enterprise Architect 12.9（本机 D:\EA\EA.exe）
+核对依据：D:\java实训文件夹\hospital\ 真实源码（com.hnkj.hospital，12 张 t_ 表，8 个 Servlet）
+
+【如何打开】
+1. 双击上面的 .eap 文件，或在 EA 中 File -> Open Project 选择它。
+2. 左侧项目浏览器展开 Models 下有三个总包：
+   - 医院门诊预约挂号系统-用例分析（8 个模块包，8 张用例图）
+   - 医院门诊预约挂号系统-时序图（4 张时序图）
+   - 医院门诊预约挂号系统-类图（5 张类图）
+3. 双击具体图即可查看/编辑；图元都是标准 UML 元素，可拖动、改名、加备注。
+
+【一、8 张用例图（按功能模块，已与真实代码核对修正）】
+01 用户与权限模块   参与者：患者/访客、医生、管理员、系统   （7 用例）
+02 基础资料模块     参与者：管理员、患者/访客              （6 用例）
+03 排班与号源模块   参与者：管理员、医生、患者/访客        （6 用例）
+04 预约挂号模块     参与者：患者、系统                     （7 用例）
+05 就诊人档案模块   参与者：患者                           （4 用例）
+06 医生接诊模块     参与者：医生、患者                     （7 用例）
+07 收费与缴费模块   参与者：患者、管理员、系统             （7 用例）
+08 统计与分析模块   参与者：管理员、系统                   （7 用例）
+
+相对初版的修正（按 hospital 真实代码）：
+- 05 删除「编辑就诊人」「删除就诊人」：PatientServlet 只有 patients / addPatient，
+  PatientService 只有 listByUser / findOwned / add，未实现编辑与删除；
+  「身份证脱敏显示」改为「查看就诊人列表(身份证脱敏)」。
+- 08 删除「预约状态分布」：stat.jsp 实际是 5 指标卡 + 3 张图（近7天趋势、科室分布、
+  医生工作量 Top6）+ CSV 导出，没有预约状态分布饼图；
+  删除「医生」参与者：/admin/stat/* 仅管理员可访问；
+  新增「近30天爽约率统计」「爽约自动扫描与标记」及「系统」参与者
+  （对应 AppContextListener 定时任务 + RegisterService.markNoShow）。
+
+【二、4 张时序图（按真实代码调用链绘制，含带序号的消息与图注）】
+图3.4.1 预约挂号时序图(含乐观锁扣号)  9 条生命线 / 18 条消息
+  PatientServlet -> RegisterService.book -> PatientDao 校验归属 -> SlotDao 校验号源
+  -> AppointmentDao 查重 -> SlotDao.takeSlot(CAS) -> AppointmentDao.insert(BOOKED)
+  -> BillDao.insert(REG) -> commit；三道防超卖闸与事务边界写在图注里。
+图3.4.2 接诊与开处方时序图            10 条生命线 / 21 条消息
+  DoctorServlet -> ClinicService.visit（带旧状态条件 UPDATE + 号源 + 空病历）
+  -> saveRecord（服务端计算 Σ 数量×单价 + 病历/处方主从表 + 处方费账单同事务）。
+图3.4.3 取消预约并退号时序图          8 条生命线 / 13 条消息
+  RegisterService.cancel：条件 UPDATE 预约 -> 退回号源 -> 挂号费置已退 -> commit。
+图3.4.4 患者自助缴费时序图            7 条生命线 / 13 条消息
+  BillService.payByPatient：支付方式白名单 + 归属校验 + 条件 UPDATE 账单
+  + 处方费同步 markPaid -> commit。
+
+【三、5 张类图（按 com.hnkj.hospital 真实类、属性、方法与关系绘制）】
+图4.1 系统总体架构类图        15 类 / 12 关系：BaseServlet、BaseDao、DBUtil、Page<T>、
+  BizException、ParamUtil、JsonUtil、CsvUtil、AuthFilter、EncodingFilter、
+  AppContextListener、OnlineCountListener 及 UserService/UserDao/User 示例链路。
+图4.2 实体类图（领域模型）    11 类 / 14 关系：User、Department、Doctor、Patient、
+  Schedule、Slot、Appointment、MedicalRecord、Prescription、PrescriptionItem、Bill；
+  含 102 个属性、20 个业务方法，并标注 1:N / 1:0..1 关系基数与自关联。
+图4.3 用户与基础资料模块类图  15 类 / 17 关系：AuthServlet、DeptServlet、
+  DoctorAdminServlet -> UserService / BaseDataService -> DAO -> 实体，含 CaptchaUtil、MD5Util。
+图4.4 预约挂号与排班号源模块类图  15 类 / 17 关系：PatientServlet、ScheduleServlet ->
+  ScheduleService / RegisterService / PatientService -> SlotDao(乐观锁 CAS) / AppointmentDao 等。
+图4.5 接诊、收费与统计模块类图  16 类 / 17 关系：DoctorServlet、BillServlet、StatServlet ->
+  ClinicService / BillService / StatService -> RecordDao / PrescriptionDao / BillDao / StatDao。
+  所有类均设置构造型（entity/controller/service/dao/util/filter/listener）、属性、方法与职责备注。
+
+【导入到已有工程】
+1. 在 EA 中打开现有工程，同时打开本工程。
+2. 选中总包 -> 右键 Export -> Package to XMI。
+3. 到目标工程右键目标包 -> Import -> Package from XMI，选择导出的 .xml。
