@@ -1,0 +1,10 @@
+<%-- 页面头：标题、公共 CSS --%>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>${empty pageTitle ? '医院门诊预约挂号系统' : pageTitle} · 医院门诊预约挂号系统</title>
+    <link rel="stylesheet" href="${ctx}/static/css/app.css?v=4">
+</head>
+<body>

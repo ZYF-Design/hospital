@@ -1,0 +1,32 @@
+<%-- 患者端顶栏：nav 变量由各页面在 include 前设置（depts/doctors/appointments/patients） --%>
+<div class="topbar">
+    <div class="brand">仁和医院<span>门诊预约挂号</span></div>
+    <div class="nav">
+        <a href="${ctx}/patient/depts" class="${nav eq 'depts' ? 'active' : ''}">预约挂号</a>
+        <a href="${ctx}/patient/appointments" class="${nav eq 'appointments' ? 'active' : ''}">我的预约</a>
+        <a href="${ctx}/patient/bills" class="${nav eq 'bills' ? 'active' : ''}">我的缴费</a>
+        <a href="${ctx}/patient/patients" class="${nav eq 'patients' ? 'active' : ''}">就诊人管理</a>
+    </div>
+    <div class="user">
+        <c:choose>
+            <c:when test="${not empty sessionScope.loginUser}">
+                <span>${sessionScope.loginUser.realName}（${sessionScope.loginUser.roleText}）</span>
+                <a href="${ctx}/auth/logout">退出</a>
+            </c:when>
+            <c:otherwise>
+                <span>未登录</span>
+                <a href="${ctx}/auth/login">登录</a>
+                <a href="${ctx}/auth/register">注册</a>
+            </c:otherwise>
+        </c:choose>
+    </div>
+</div>
+<div class="container">
+    <c:if test="${not empty sessionScope.flashMsg}">
+        <div class="alert alert-success">${sessionScope.flashMsg}</div>
+        <c:remove var="flashMsg" scope="session"/>
+    </c:if>
+    <c:if test="${not empty sessionScope.flashError}">
+        <div class="alert alert-error">${sessionScope.flashError}</div>
+        <c:remove var="flashError" scope="session"/>
+    </c:if>
